@@ -1,0 +1,112 @@
+@import "tailwindcss";
+
+@theme {
+  --color-brand-orange: #FF8C00;
+  --color-brand-orange-dark: #D97706;
+  --color-brand-orange-soft: #FFF1DF;
+  --color-brand-gray: #F4F4F4;
+  --color-brand-dark: #262626;
+  --color-brand-dark-elevated: #323232;
+  --color-brand-border: #DADADA;
+
+  --font-display: "Oswald", "Roboto Condensed", Arial, sans-serif;
+  --font-sans: "Roboto", system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+}
+
+:root {
+  color-scheme: light;
+  --rp-orange: #FF8C00;
+  --rp-orange-hover: #E07B00;
+  --rp-gray: #F4F4F4;
+  --rp-dark: #262626;
+  --rp-surface: #FFFFFF;
+  --rp-border: #DCDCDC;
+  --rp-text-muted: #5C5C5C;
+  --rp-safe-top: env(safe-area-inset-top, 0px);
+  --rp-safe-bottom: env(safe-area-inset-bottom, 0px);
+}
+
+html,
+body {
+  margin: 0;
+  padding: 0;
+  background-color: var(--rp-gray);
+  color: var(--rp-dark);
+  font-family: var(--font-sans);
+  -webkit-font-smoothing: antialiased;
+  -webkit-tap-highlight-color: transparent;
+  overscroll-behavior-y: none;
+}
+
+h1,
+h2,
+h3,
+.font-display {
+  font-family: var(--font-display);
+  letter-spacing: 0.015em;
+}
+
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
+}
+
+/* Native <dialog> modal styling & backdrop */
+dialog.rp-dialog {
+  padding: 0;
+  border: 2px solid var(--rp-dark);
+  border-radius: 0.5rem;
+  background: var(--rp-surface);
+  color: var(--rp-dark);
+  max-width: min(92vw, 440px);
+  width: 100%;
+  box-shadow: 0 20px 50px rgba(0, 0, 0, 0.35);
+  margin: auto;
+}
+
+dialog.rp-dialog::backdrop {
+  background-color: rgba(20, 20, 20, 0.65);
+  backdrop-filter: blur(2px);
+}
+
+dialog.rp-dialog-fullscreen {
+  padding: 0;
+  border: none;
+  border-radius: 0;
+  background: var(--rp-gray);
+  color: var(--rp-dark);
+  width: 100vw;
+  max-width: 100vw;
+  height: 100dvh;
+  max-height: 100dvh;
+  margin: 0;
+}
+
+dialog.rp-dialog-fullscreen::backdrop {
+  background-color: rgba(0, 0, 0, 0.8);
+}
+
+/* Prevent scroll behind open modal */
+body:has(dialog[open]) {
+  overflow: hidden;
+}
+
+/* Hide scrollbars on horizontal chip rows while keeping scroll usable */
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+.no-scrollbar {
+  -ms-overflow-style: none;
+  scrollbar-width: none;
+}
+
+/* High-contrast focus ring for accessibility */
+:focus-visible {
+  outline: 3px solid var(--rp-orange);
+  outline-offset: 2px;
+}
+
+@media print {
+  .no-print {
+    display: none !important;
+  }
+}

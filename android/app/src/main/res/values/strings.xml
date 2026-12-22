@@ -1,0 +1,7 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+    <string name="app_name">RiegoPro</string>
+    <string name="title_activity_main">RiegoPro</string>
+    <string name="package_name">com.riegopro.app</string>
+    <string name="custom_url_scheme">com.riegopro.app</string>
+</resources>

@@ -1,0 +1,259 @@
+import { useLiveQuery } from 'dexie-react-hooks';
+import {
+  ChevronRight,
+  ClipboardList,
+  Clock,
+  FileEdit,
+  PlusCircle,
+  Users,
+  WifiOff,
+} from 'lucide-react';
+import { BrandLogo } from '../components/BrandLogo';
+import {
+  DEFAULT_TECHNICIAN,
+  WORK_TYPE_LABELS,
+  computeChecklistSummary,
+  formatDisplayDate,
+} from '../constants/checklist';
+import { db } from '../db/database';
+import type { ServiceRecord } from '../types/domain';
+
+interface HomePageProps {
+  onNewService: () => void;
+  onOpenClients: () => void;
+  onOpenHistory: () => void;
+  onOpenService: (service: ServiceRecord) => void;
+}
+
+export function HomePage({
+  onNewService,
+  onOpenClients,
+  onOpenHistory,
+  onOpenService,
+}: HomePageProps) {
+  const services = useLiveQuery(async () => {
+    const all = await db.services.toArray();
+    return all.sort((a, b) => b.updatedAt.localeCompare(a.updatedAt));
+  }, []);
+
+  const clientsCount = useLiveQuery(() => db.clients.count(), []) ?? 0;
+
+  const list = services ?? [];
+  const drafts = list.filter((s) => s.status === 'borrador');
+  const finalized = list.filter((s) => s.status === 'finalizado');
+  const latestDraft = drafts[0] ?? null;
+  const recentServices = list.slice(0, 5);
+
+  const currentMonth = new Date().toISOString().slice(0, 7);
+  const servicesThisMonth = list.filter((s) => s.date.startsWith(currentMonth)).length;
+
+  return (
+    <div className="min-h-screen pb-24">
+      {/* Encabezado principal */}
+      <header
+        className="bg-[#262626] text-white px-4 pb-5 border-b-4 border-[#FF8C00]"
+        style={{ paddingTop: 'calc(1rem + var(--rp-safe-top))' }}
+      >
+        <div className="flex items-center justify-between gap-3">
+          <BrandLogo />
+          <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded bg-[#363636] border border-neutral-600 text-[11px] font-bold uppercase tracking-wider text-neutral-200 shrink-0">
+            <WifiOff className="w-3.5 h-3.5 text-[#FF8C00]" />
+            Offline
+          </span>
+        </div>
+
+        <div className="mt-4 flex items-center justify-between text-xs text-neutral-300">
+          <span>
+            Técnico: <strong className="text-white">{DEFAULT_TECHNICIAN}</strong>
+          </span>
+          <span className="tabular-nums uppercase tracking-wide">
+            {finalized.length} finalizados
+          </span>
+        </div>
+      </header>
+
+      <main className="px-4 py-4 space-y-4 max-w-2xl mx-auto">
+        {/* Acción principal */}
+        <button
+          type="button"
+          onClick={onNewService}
+          className="w-full min-h-[68px] rounded-md bg-[#FF8C00] text-[#262626] border-2 border-[#262626] px-4 py-3 flex items-center justify-between shadow-sm active:bg-[#E07B00]"
+        >
+          <div className="flex items-center gap-3 min-w-0">
+            <PlusCircle className="w-7 h-7 shrink-0" strokeWidth={2.4} />
+            <div className="text-left min-w-0">
+              <p className="font-display font-bold text-xl uppercase leading-tight tracking-wide">
+                Nuevo servicio técnico
+              </p>
+              <p className="text-xs font-medium text-[#262626]/90 mt-0.5 truncate">
+                Cliente, checklist, fotos y PDF
+              </p>
+            </div>
+          </div>
+          <ChevronRight className="w-6 h-6 shrink-0" strokeWidth={2.5} />
+        </button>
+
+        {/* Banner de recuperación de borrador */}
+        {latestDraft && (
+          <button
+            type="button"
+            onClick={() => onOpenService(latestDraft)}
+            className="w-full text-left bg-[#262626] text-white border-l-4 border-[#FF8C00] rounded-md p-3.5 flex items-center justify-between gap-3 active:bg-[#323232]"
+          >
+            <div className="min-w-0 space-y-0.5">
+              <p className="text-[11px] font-bold uppercase tracking-wider text-[#FF8C00] flex items-center gap-1.5">
+                <FileEdit className="w-3.5 h-3.5" />
+                Continuar borrador activo
+              </p>
+              <p className="font-display font-bold text-lg uppercase truncate">
+                {latestDraft.clientName || 'Sin cliente asignado'}
+              </p>
+              <p className="text-xs text-neutral-300 tabular-nums">
+                {latestDraft.code} ·{' '}
+                {computeChecklistSummary(latestDraft.checklist, latestDraft.sectors).reviewed}/
+                {computeChecklistSummary(latestDraft.checklist, latestDraft.sectors).total} ítems
+                revisados
+              </p>
+            </div>
+            <ChevronRight className="w-5 h-5 text-[#FF8C00] shrink-0" />
+          </button>
+        )}
+
+        {/* Resumen numérico */}
+        <section className="grid grid-cols-3 gap-2.5" aria-label="Resumen operativo">
+          <div className="bg-white border border-neutral-300 rounded-md p-3 border-t-4 border-t-[#FF8C00]">
+            <p className="font-display font-bold text-3xl leading-none tabular-nums text-[#262626]">
+              {servicesThisMonth}
+            </p>
+            <p className="text-[11px] font-bold uppercase tracking-wide text-neutral-600 mt-1.5">
+              Este mes
+            </p>
+          </div>
+
+          <div className="bg-white border border-neutral-300 rounded-md p-3 border-t-4 border-t-[#262626]">
+            <p className="font-display font-bold text-3xl leading-none tabular-nums text-[#262626]">
+              {drafts.length}
+            </p>
+            <p className="text-[11px] font-bold uppercase tracking-wide text-neutral-600 mt-1.5">
+              Borradores
+            </p>
+          </div>
+
+          <div className="bg-white border border-neutral-300 rounded-md p-3 border-t-4 border-t-neutral-500">
+            <p className="font-display font-bold text-3xl leading-none tabular-nums text-[#262626]">
+              {clientsCount}
+            </p>
+            <p className="text-[11px] font-bold uppercase tracking-wide text-neutral-600 mt-1.5">
+              Clientes
+            </p>
+          </div>
+        </section>
+
+        {/* Accesos directos */}
+        <section className="grid grid-cols-2 gap-2.5">
+          <button
+            type="button"
+            onClick={onOpenClients}
+            className="min-h-[68px] bg-white border border-neutral-300 rounded-md p-3 flex items-center gap-3 active:bg-neutral-100"
+          >
+            <div className="w-10 h-10 rounded bg-[#262626] text-[#FF8C00] flex items-center justify-center shrink-0">
+              <Users className="w-5 h-5" />
+            </div>
+            <div className="text-left min-w-0">
+              <p className="font-display font-bold text-lg uppercase leading-tight text-[#262626]">
+                Clientes
+              </p>
+              <p className="text-[11px] text-neutral-600 truncate">Agenda y predios</p>
+            </div>
+          </button>
+
+          <button
+            type="button"
+            onClick={onOpenHistory}
+            className="min-h-[68px] bg-white border border-neutral-300 rounded-md p-3 flex items-center gap-3 active:bg-neutral-100"
+          >
+            <div className="w-10 h-10 rounded bg-[#262626] text-[#FF8C00] flex items-center justify-center shrink-0">
+              <ClipboardList className="w-5 h-5" />
+            </div>
+            <div className="text-left min-w-0">
+              <p className="font-display font-bold text-lg uppercase leading-tight text-[#262626]">
+                Historial
+              </p>
+              <p className="text-[11px] text-neutral-600 truncate">Trabajos y PDF</p>
+            </div>
+          </button>
+        </section>
+
+        {/* Servicios recientes */}
+        <section className="space-y-2.5">
+          <div className="flex items-center justify-between">
+            <h2 className="font-display font-bold text-xl uppercase tracking-wide text-[#262626] flex items-center gap-2">
+              <Clock className="w-5 h-5 text-[#FF8C00]" />
+              Servicios recientes
+            </h2>
+            {list.length > 0 && (
+              <button
+                type="button"
+                onClick={onOpenHistory}
+                className="text-xs font-bold uppercase tracking-wide text-[#262626] underline decoration-[#FF8C00] decoration-2 underline-offset-2"
+              >
+                Ver todos
+              </button>
+            )}
+          </div>
+
+          {recentServices.length === 0 ? (
+            <div className="bg-white border border-dashed border-neutral-300 rounded-md p-6 text-center space-y-2">
+              <p className="font-display font-bold text-lg uppercase text-[#262626]">
+                Sin servicios registrados
+              </p>
+              <p className="text-sm text-neutral-600 leading-relaxed">
+                Todo lo que registres se guarda automáticamente en este teléfono y funciona sin
+                conexión a internet.
+              </p>
+            </div>
+          ) : (
+            <div className="space-y-2">
+              {recentServices.map((service) => {
+                const summary = computeChecklistSummary(service.checklist, service.sectors);
+                return (
+                  <button
+                    key={service.id}
+                    type="button"
+                    onClick={() => onOpenService(service)}
+                    className="w-full text-left bg-white border border-neutral-300 rounded-md p-3.5 flex items-center justify-between gap-3 active:bg-neutral-100"
+                  >
+                    <div className="min-w-0 space-y-1">
+                      <div className="flex items-center gap-2 flex-wrap">
+                        <span className="text-xs font-bold text-neutral-500 tabular-nums">
+                          {service.code}
+                        </span>
+                        <span
+                          className={`px-2 py-0.5 rounded text-[10px] font-bold uppercase tracking-wide ${
+                            service.status === 'finalizado'
+                              ? 'bg-[#FF8C00] text-[#262626]'
+                              : 'bg-[#262626] text-white'
+                          }`}
+                        >
+                          {service.status === 'finalizado' ? 'Finalizado' : 'Borrador'}
+                        </span>
+                      </div>
+                      <p className="font-bold text-[15px] text-[#262626] truncate">
+                        {service.clientName || 'Sin cliente asignado'}
+                      </p>
+                      <p className="text-xs text-neutral-600 truncate tabular-nums">
+                        {WORK_TYPE_LABELS[service.workType]} · {formatDisplayDate(service.date)} ·{' '}
+                        {summary.reviewed}/{summary.total} ítems
+                      </p>
+                    </div>
+                    <ChevronRight className="w-5 h-5 text-neutral-400 shrink-0" />
+                  </button>
+                );
+              })}
+            </div>
+          )}
+        </section>
+      </main>
+    </div>
+  );
+}
