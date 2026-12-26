@@ -1,5 +1,9 @@
 import { jsPDF } from 'jspdf';
 import autoTable from 'jspdf-autotable';
+import logoDataUrl from '../../public/assets/logo-riegopro.webp?inline';
+import oswaldBoldDataUrl from '../assets/pdf-fonts/Oswald-Bold.ttf?inline';
+import robotoBoldDataUrl from '../assets/pdf-fonts/Roboto-Bold.ttf?inline';
+import robotoRegularDataUrl from '../assets/pdf-fonts/Roboto-Regular.ttf?inline';
 import {
   CHECK_STATUS_META,
   PHOTO_STAGE_LABELS,
@@ -25,6 +29,26 @@ const MARGIN_X = 14;
 const CONTENT_W = PAGE_W - MARGIN_X * 2;
 const HEADER_CONTINUATION_Y = 22;
 const FOOTER_SAFE_Y = PAGE_H - 18;
+const LINE_HEIGHT = 4.5;
+
+function ensurePageSpace(doc: jsPDF, y: number, height: number): number {
+  if (y + height <= FOOTER_SAFE_Y) return y;
+  doc.addPage();
+  return HEADER_CONTINUATION_Y;
+}
+
+function dataUrlBase64(dataUrl: string): string {
+  return dataUrl.slice(dataUrl.indexOf(',') + 1);
+}
+
+function registerPdfFonts(doc: jsPDF) {
+  doc.addFileToVFS('Roboto-Regular.ttf', dataUrlBase64(robotoRegularDataUrl));
+  doc.addFont('Roboto-Regular.ttf', 'Roboto', 'normal');
+  doc.addFileToVFS('Roboto-Bold.ttf', dataUrlBase64(robotoBoldDataUrl));
+  doc.addFont('Roboto-Bold.ttf', 'Roboto', 'bold');
+  doc.addFileToVFS('Oswald-Bold.ttf', dataUrlBase64(oswaldBoldDataUrl));
+  doc.addFont('Oswald-Bold.ttf', 'Oswald', 'bold');
+}
 
 export interface GeneratedPdf {
   blob: Blob;
@@ -45,27 +69,6 @@ export function buildPdfFileName(service: ServiceRecord): string {
   return `RiegoPro_${service.code}_${clientPart}_${service.date}.pdf`;
 }
 
-function drawBrandMark(doc: jsPDF, x: number, y: number, size: number) {
-  // Marco cuadrado industrial
-  doc.setFillColor(...BRAND_ORANGE);
-  doc.roundedRect(x, y, size, size, size * 0.16, size * 0.16, 'F');
-
-  // Gota técnica estilizada en gris oscuro
-  const cx = x + size * 0.5;
-  const topY = y + size * 0.2;
-  const midY = y + size * 0.58;
-  const r = size * 0.22;
-
-  doc.setFillColor(...BRAND_DARK);
-  doc.triangle(cx, topY, cx - r * 0.96, midY, cx + r * 0.96, midY, 'F');
-  doc.circle(cx, midY, r * 0.96, 'F');
-
-  // Línea de base de aspersión
-  doc.setDrawColor(...BRAND_DARK);
-  doc.setLineWidth(size * 0.08);
-  doc.line(x + size * 0.2, y + size * 0.85, x + size * 0.8, y + size * 0.85);
-}
-
 function drawMainHeader(doc: jsPDF, service: ServiceRecord) {
   // Bloque principal oscuro
   doc.setFillColor(...BRAND_DARK);
@@ -75,11 +78,11 @@ function drawMainHeader(doc: jsPDF, service: ServiceRecord) {
   doc.setFillColor(...BRAND_ORANGE);
   doc.rect(0, 34, PAGE_W, 2.5, 'F');
 
-  // Emblema vectorial + wordmark
-  drawBrandMark(doc, MARGIN_X, 7.5, 19);
+  // Logo oficial local + wordmark; jsPDF incluye soporte WEBP en el bundle.
+  doc.addImage(logoDataUrl, 'WEBP', MARGIN_X, 6.5, 21, 21);
 
   doc.setTextColor(...WHITE);
-  doc.setFont('helvetica', 'bold');
+  doc.setFont('Oswald', 'bold');
   doc.setFontSize(22);
   doc.text('RIEGO', MARGIN_X + 23, 17);
   const riegoW = doc.getTextWidth('RIEGO');
@@ -87,17 +90,17 @@ function drawMainHeader(doc: jsPDF, service: ServiceRecord) {
   doc.text('PRO', MARGIN_X + 23 + riegoW, 17);
 
   doc.setTextColor(215, 215, 215);
-  doc.setFont('helvetica', 'normal');
+  doc.setFont('Roboto', 'normal');
   doc.setFontSize(8.2);
   doc.text('SISTEMAS DE RIEGO · SERVICIO TÉCNICO ESPECIALIZADO', MARGIN_X + 23, 22.8);
 
   // Bloque derecho: código y estado
   doc.setTextColor(...WHITE);
-  doc.setFont('helvetica', 'bold');
+  doc.setFont('Roboto', 'bold');
   doc.setFontSize(12);
   doc.text(service.code, PAGE_W - MARGIN_X, 14, { align: 'right' });
 
-  doc.setFont('helvetica', 'normal');
+  doc.setFont('Roboto', 'normal');
   doc.setFontSize(8.5);
   doc.setTextColor(220, 220, 220);
   doc.text(`Fecha: ${formatDisplayDate(service.date)}`, PAGE_W - MARGIN_X, 20, { align: 'right' });
@@ -110,7 +113,7 @@ function drawMainHeader(doc: jsPDF, service: ServiceRecord) {
   doc.setFillColor(...badgeColor);
   doc.roundedRect(badgeX, 23.2, badgeW, 5.8, 1, 1, 'F');
   doc.setTextColor(...(service.status === 'finalizado' ? BRAND_DARK : WHITE));
-  doc.setFont('helvetica', 'bold');
+  doc.setFont('Roboto', 'bold');
   doc.setFontSize(7);
   doc.text(badgeLabel, badgeX + badgeW / 2, 27.1, { align: 'center' });
 }
@@ -122,27 +125,32 @@ function drawContinuationHeader(doc: jsPDF, service: ServiceRecord) {
   doc.rect(0, 12, PAGE_W, 1.5, 'F');
 
   doc.setTextColor(...WHITE);
-  doc.setFont('helvetica', 'bold');
+  doc.setFont('Oswald', 'bold');
   doc.setFontSize(9.5);
-  doc.text('RIEGO', MARGIN_X, 8);
-  const w = doc.getTextWidth('RIEGO');
-  doc.setTextColor(...BRAND_ORANGE);
-  doc.text('PRO', MARGIN_X + w, 8);
+  doc.addImage(logoDataUrl, 'WEBP', MARGIN_X, 2, 8, 8);
+  doc.setFont('Oswald', 'bold');
+  doc.text('RIEGOPRO', MARGIN_X + 10, 8);
 
   doc.setTextColor(215, 215, 215);
-  doc.setFont('helvetica', 'normal');
+  doc.setFont('Roboto', 'normal');
   doc.setFontSize(8);
   doc.text(
-    `INFORME TÉCNICO DE SERVICIO · ${service.code} · ${service.clientName || 'Sin cliente'}`,
+    `INFORME TÉCNICO DE SERVICIO · ${service.code}`,
     PAGE_W - MARGIN_X,
     8,
     { align: 'right' }
   );
 }
 
-function drawSectionHeading(doc: jsPDF, y: number, title: string, numberLabel?: string): number {
+function drawSectionHeading(
+  doc: jsPDF,
+  y: number,
+  title: string,
+  numberLabel?: string,
+  spaceAfter = 38
+): number {
   let cursorY = y;
-  if (cursorY > FOOTER_SAFE_Y - 18) {
+  if (cursorY + spaceAfter > FOOTER_SAFE_Y) {
     doc.addPage();
     cursorY = HEADER_CONTINUATION_Y;
   }
@@ -154,7 +162,7 @@ function drawSectionHeading(doc: jsPDF, y: number, title: string, numberLabel?: 
   doc.rect(MARGIN_X + 3, cursorY, CONTENT_W - 3, 6.2, 'F');
 
   doc.setTextColor(...BRAND_DARK);
-  doc.setFont('helvetica', 'bold');
+  doc.setFont('Oswald', 'bold');
   doc.setFontSize(9.5);
   const fullTitle = numberLabel ? `${numberLabel}  ${title.toUpperCase()}` : title.toUpperCase();
   doc.text(fullTitle, MARGIN_X + 5.5, cursorY + 4.3);
@@ -167,32 +175,47 @@ function drawTextBlock(doc: jsPDF, y: number, heading: string, body: string): nu
   const content = body.trim() || 'Sin observaciones registradas.';
   const isPlaceholder = !body.trim();
 
-  doc.setFont('helvetica', 'normal');
+  doc.setFont('Roboto', 'normal');
   doc.setFontSize(9);
   const lines = doc.splitTextToSize(content, CONTENT_W - 8) as string[];
-  const blockH = Math.max(12, lines.length * 4.5 + 8.5);
+  let lineIndex = 0;
+  let isFirstPage = true;
+  do {
+    const headingH = 9;
+    if (cursorY + headingH + LINE_HEIGHT + 2 > FOOTER_SAFE_Y) {
+      doc.addPage();
+      cursorY = HEADER_CONTINUATION_Y;
+    }
+    const availableLines = Math.max(
+      1,
+      Math.floor((FOOTER_SAFE_Y - cursorY - headingH - 2) / LINE_HEIGHT)
+    );
+    const pageLines = lines.slice(lineIndex, lineIndex + availableLines);
+    const blockH = Math.max(12, headingH + pageLines.length * LINE_HEIGHT + 2);
 
-  if (cursorY + blockH > FOOTER_SAFE_Y) {
-    doc.addPage();
-    cursorY = HEADER_CONTINUATION_Y;
-  }
+    doc.setFillColor(...WHITE);
+    doc.setDrawColor(...BORDER_GRAY);
+    doc.setLineWidth(0.3);
+    doc.roundedRect(MARGIN_X, cursorY, CONTENT_W, blockH, 1, 1, 'FD');
+    doc.setTextColor(...BRAND_DARK);
+    doc.setFont('Roboto', 'bold');
+    doc.setFontSize(8);
+    doc.text(`${heading.toUpperCase()}${isFirstPage ? '' : ' (CONTINUACIÓN)'}`, MARGIN_X + 4, cursorY + 4.8);
+    doc.setTextColor(...(isPlaceholder ? TEXT_MUTED : BRAND_DARK));
+    doc.setFont('Roboto', 'normal');
+    doc.setFontSize(9);
+    doc.text(pageLines, MARGIN_X + 4, cursorY + 9.5);
 
-  doc.setFillColor(...WHITE);
-  doc.setDrawColor(...BORDER_GRAY);
-  doc.setLineWidth(0.3);
-  doc.roundedRect(MARGIN_X, cursorY, CONTENT_W, blockH, 1, 1, 'FD');
+    lineIndex += pageLines.length;
+    cursorY += blockH + 4;
+    isFirstPage = false;
+    if (lineIndex < lines.length) {
+      doc.addPage();
+      cursorY = HEADER_CONTINUATION_Y;
+    }
+  } while (lineIndex < lines.length);
 
-  doc.setTextColor(...BRAND_DARK);
-  doc.setFont('helvetica', 'bold');
-  doc.setFontSize(8);
-  doc.text(heading.toUpperCase(), MARGIN_X + 4, cursorY + 4.8);
-
-  doc.setTextColor(...(isPlaceholder ? TEXT_MUTED : BRAND_DARK));
-  doc.setFont('helvetica', isPlaceholder ? 'italic' : 'normal');
-  doc.setFontSize(9);
-  doc.text(lines, MARGIN_X + 4, cursorY + 9.5);
-
-  return cursorY + blockH + 4;
+  return cursorY;
 }
 
 function getLastTableY(doc: jsPDF, fallback: number): number {
@@ -211,7 +234,7 @@ function paintStatusBadge(doc: jsPDF, status: CheckStatus, x: number, y: number,
   doc.roundedRect(x + padX, y + padY, pillW, pillH, 1, 1, 'F');
 
   doc.setTextColor(...meta.pdfText);
-  doc.setFont('helvetica', 'bold');
+  doc.setFont('Roboto', 'bold');
   doc.setFontSize(6.8);
   doc.text(meta.label.toUpperCase(), x + padX + pillW / 2, y + padY + pillH / 2 + 1.0, {
     align: 'center',
@@ -249,6 +272,7 @@ export async function generateServiceReport(
     format: 'a4',
     compress: true,
   });
+  registerPdfFonts(doc);
 
   // 1. Encabezado principal
   drawMainHeader(doc, service);
@@ -256,7 +280,7 @@ export async function generateServiceReport(
   // 2. Título oficial
   let y = 45;
   doc.setTextColor(...BRAND_DARK);
-  doc.setFont('helvetica', 'bold');
+  doc.setFont('Oswald', 'bold');
   doc.setFontSize(16);
   doc.text('INFORME TÉCNICO DE SERVICIO', MARGIN_X, y);
 
@@ -265,7 +289,7 @@ export async function generateServiceReport(
 
   // 6. Tipo de intervención (badge destacado a la derecha del título)
   const workTypeLabel = WORK_TYPE_LABELS[service.workType] ?? service.workType;
-  doc.setFont('helvetica', 'bold');
+  doc.setFont('Roboto', 'bold');
   doc.setFontSize(8.2);
   const wtWidth = doc.getTextWidth(workTypeLabel.toUpperCase()) + 8;
   doc.setFillColor(...BRAND_DARK);
@@ -277,61 +301,35 @@ export async function generateServiceReport(
 
   y += 8;
 
-  // 3, 4, 5. Datos del cliente, propiedad, fecha y técnico
-  const boxGap = 4;
-  const halfW = (CONTENT_W - boxGap) / 2;
-  const infoBoxH = 27;
-
-  // Caja izquierda: Cliente
-  doc.setFillColor(...BRAND_GRAY);
-  doc.setDrawColor(...BORDER_GRAY);
-  doc.setLineWidth(0.3);
-  doc.roundedRect(MARGIN_X, y, halfW, infoBoxH, 1.2, 1.2, 'FD');
-
-  doc.setTextColor(...BRAND_ORANGE);
-  doc.setFont('helvetica', 'bold');
-  doc.setFontSize(7.5);
-  doc.text('DATOS DEL CLIENTE', MARGIN_X + 4, y + 5.2);
-
-  doc.setTextColor(...BRAND_DARK);
-  doc.setFont('helvetica', 'bold');
-  doc.setFontSize(10.5);
-  doc.text(doc.splitTextToSize(service.clientName || 'No especificado', halfW - 8)[0], MARGIN_X + 4, y + 11.2);
-
-  doc.setFont('helvetica', 'normal');
-  doc.setFontSize(8.8);
-  doc.setTextColor(...TEXT_MUTED);
-  doc.text(`Teléfono: ${service.phone || '—'}`, MARGIN_X + 4, y + 16.8);
-  doc.text(`Tipo: ${workTypeLabel}`, MARGIN_X + 4, y + 22);
-
-  // Caja derecha: Propiedad y técnico
-  const rx = MARGIN_X + halfW + boxGap;
-  doc.setFillColor(...BRAND_GRAY);
-  doc.setDrawColor(...BORDER_GRAY);
-  doc.roundedRect(rx, y, halfW, infoBoxH, 1.2, 1.2, 'FD');
-
-  doc.setTextColor(...BRAND_ORANGE);
-  doc.setFont('helvetica', 'bold');
-  doc.setFontSize(7.5);
-  doc.text('PROPIEDAD Y SERVICIO', rx + 4, y + 5.2);
-
-  doc.setTextColor(...BRAND_DARK);
-  doc.setFont('helvetica', 'bold');
-  doc.setFontSize(9.5);
-  const propLine = service.address
-    ? `${service.address}${service.locality ? `, ${service.locality}` : ''}`
-    : service.locality || 'No especificada';
-  const propSplit = doc.splitTextToSize(propLine, halfW - 8) as string[];
-  doc.text(propSplit.slice(0, 2), rx + 4, y + 11);
-
-  doc.setFont('helvetica', 'normal');
-  doc.setFontSize(8.5);
-  doc.setTextColor(...TEXT_MUTED);
-  const techY = propSplit.length > 1 ? y + 19.6 : y + 16.8;
-  doc.text(`Técnico: ${service.technician}`, rx + 4, techY);
-  doc.text(`Fecha: ${formatDisplayDate(service.date)}`, rx + 4, techY + 5);
-
-  y += infoBoxH + 5;
+  // Las filas se dimensionan con su contenido y AutoTable las lleva a otra página si hace falta.
+  const infoRows: Array<[string, string]> = [
+    ['Cliente', service.clientName || 'No especificado'],
+    ['Teléfono', service.phone || '—'],
+    ['Dirección', service.address || 'No especificada'],
+    ['Localidad', service.locality || 'No especificada'],
+    ['Tipo de trabajo', workTypeLabel],
+    ['Técnico y fecha', `${service.technician} · ${formatDisplayDate(service.date)}`],
+  ];
+  autoTable(doc, {
+    startY: y,
+    margin: { left: MARGIN_X, right: MARGIN_X, top: HEADER_CONTINUATION_Y, bottom: 18 },
+    rowPageBreak: 'auto',
+    head: [[{ content: 'DATOS DEL CLIENTE Y DEL SERVICIO', colSpan: 2 }]],
+    body: infoRows.map(([label, value]) => [label, value]),
+    styles: {
+      font: 'Roboto',
+      fontSize: 8.7,
+      cellPadding: { top: 2.5, bottom: 2.5, left: 3, right: 3 },
+      lineColor: BORDER_GRAY,
+      lineWidth: 0.2,
+      textColor: BRAND_DARK,
+      overflow: 'linebreak',
+      valign: 'top',
+    },
+    headStyles: { fillColor: BRAND_DARK, textColor: WHITE, font: 'Oswald', fontStyle: 'bold', fontSize: 8 },
+    columnStyles: { 0: { cellWidth: 34, fontStyle: 'bold', textColor: BRAND_ORANGE }, 1: { cellWidth: CONTENT_W - 34 } },
+  });
+  y = getLastTableY(doc, y) + 5;
 
   // Resumen rápido del checklist (barra de métricas)
   const summary = computeChecklistSummary(service.checklist, service.sectors);
@@ -344,6 +342,7 @@ export async function generateServiceReport(
     { label: 'NO APLICA', value: summary.notApplicable, color: [156, 163, 175] },
   ];
 
+  y = ensurePageSpace(doc, y, 32);
   metricItems.forEach((m, i) => {
     const mx = MARGIN_X + i * metricW;
     doc.setFillColor(...WHITE);
@@ -352,11 +351,11 @@ export async function generateServiceReport(
     doc.setFillColor(...m.color);
     doc.rect(mx, y, metricW, 1.8, 'F');
     doc.setTextColor(...BRAND_DARK);
-    doc.setFont('helvetica', 'bold');
+    doc.setFont('Roboto', 'bold');
     doc.setFontSize(12);
     doc.text(String(m.value), mx + metricW / 2, y + 7.5, { align: 'center' });
     doc.setTextColor(...TEXT_MUTED);
-    doc.setFont('helvetica', 'bold');
+    doc.setFont('Roboto', 'bold');
     doc.setFontSize(6);
     doc.text(m.label, mx + metricW / 2, y + 11.2, { align: 'center' });
   });
@@ -364,13 +363,13 @@ export async function generateServiceReport(
   y += 18;
 
   // 7, 8, 9. Checklist técnico completo (A-D, E Sectores, F-H)
-  y = drawSectionHeading(doc, y, 'Checklist técnico de revisión', '01');
+  y = drawSectionHeading(doc, y, 'Checklist técnico de revisión', '01', 48);
 
   const categoriesBeforeE = service.checklist.filter((c) => ['A', 'B', 'C', 'D'].includes(c.key));
   const categoriesAfterE = service.checklist.filter((c) => ['F', 'G', 'H'].includes(c.key));
 
   const renderCategoryTable = (cat: (typeof service.checklist)[number]) => {
-    if (y > FOOTER_SAFE_Y - 26) {
+    if (y + 26 > FOOTER_SAFE_Y) {
       doc.addPage();
       y = HEADER_CONTINUATION_Y;
     }
@@ -379,11 +378,11 @@ export async function generateServiceReport(
     autoTable(doc, {
       startY: y,
       margin: { left: MARGIN_X, right: MARGIN_X, top: HEADER_CONTINUATION_Y, bottom: 18 },
-      rowPageBreak: 'avoid',
+      rowPageBreak: 'auto',
       head: [[`${cat.key}. ${cat.title.toUpperCase()}`, 'ESTADO', 'OBSERVACIONES']],
       body: cat.items.map((item) => [item.label, '', item.observation.trim() || '—']),
       styles: {
-        font: 'helvetica',
+        font: 'Roboto',
         fontSize: 8.2,
         cellPadding: { top: 2.3, bottom: 2.3, left: 2.8, right: 2.8 },
         lineColor: BORDER_GRAY,
@@ -394,6 +393,7 @@ export async function generateServiceReport(
       headStyles: {
         fillColor: BRAND_DARK,
         textColor: WHITE,
+        font: 'Oswald',
         fontStyle: 'bold',
         fontSize: 8,
       },
@@ -423,7 +423,7 @@ export async function generateServiceReport(
   }
 
   // Categoría E. Sectores dinámicos
-  if (y > FOOTER_SAFE_Y - 26) {
+  if (y + 26 > FOOTER_SAFE_Y) {
     doc.addPage();
     y = HEADER_CONTINUATION_Y;
   }
@@ -435,14 +435,14 @@ export async function generateServiceReport(
       head: [['E. SECTORES']],
       body: [['Sin sectores individuales registrados en esta intervención.']],
       styles: { fontSize: 8.2, textColor: TEXT_MUTED, fontStyle: 'italic', cellPadding: 3 },
-      headStyles: { fillColor: BRAND_DARK, textColor: WHITE, fontStyle: 'bold', fontSize: 8 },
+      headStyles: { fillColor: BRAND_DARK, textColor: WHITE, font: 'Oswald', fontStyle: 'bold', fontSize: 8 },
     });
     y = getLastTableY(doc, y) + 4;
   } else {
     autoTable(doc, {
       startY: y,
       margin: { left: MARGIN_X, right: MARGIN_X, top: HEADER_CONTINUATION_Y, bottom: 18 },
-      rowPageBreak: 'avoid',
+      rowPageBreak: 'auto',
       head: [['E. SECTOR', 'ACTIVACIÓN', 'FUNCIONAMIENTO', 'PRESIÓN', 'CAUDAL', 'UNIFORMIDAD', 'OBSERVACIONES']],
       body: service.sectors.map((s) => [
         s.nameOrNumber || 'Sector',
@@ -454,7 +454,7 @@ export async function generateServiceReport(
         s.observations.trim() || '—',
       ]),
       styles: {
-        font: 'helvetica',
+        font: 'Roboto',
         fontSize: 7.5,
         cellPadding: { top: 2.2, bottom: 2.2, left: 2, right: 2 },
         lineColor: BORDER_GRAY,
@@ -465,6 +465,7 @@ export async function generateServiceReport(
       headStyles: {
         fillColor: BRAND_DARK,
         textColor: WHITE,
+        font: 'Oswald',
         fontStyle: 'bold',
         fontSize: 6.8,
       },
@@ -503,7 +504,7 @@ export async function generateServiceReport(
 
   // 10 & 11. Diagnóstico general, problemas y reparaciones
   y += 2;
-  y = drawSectionHeading(doc, y, 'Diagnóstico y reparaciones', '02');
+  y = drawSectionHeading(doc, y, 'Diagnóstico y reparaciones', '02', 58);
   y = drawTextBlock(doc, y, 'Diagnóstico general', service.diagnosis.general);
   y = drawTextBlock(doc, y, 'Problemas detectados', service.diagnosis.problemsDetected);
   y = drawTextBlock(doc, y, 'Reparaciones realizadas', service.diagnosis.repairsPerformed);
@@ -513,7 +514,7 @@ export async function generateServiceReport(
   y = drawSectionHeading(doc, y, 'Materiales utilizados', '03');
   if (service.materials.length === 0) {
     doc.setTextColor(...TEXT_MUTED);
-    doc.setFont('helvetica', 'italic');
+    doc.setFont('Roboto', 'normal');
     doc.setFontSize(8.8);
     doc.text('No se registraron materiales utilizados en esta intervención.', MARGIN_X, y + 3);
     y += 9;
@@ -521,7 +522,7 @@ export async function generateServiceReport(
     autoTable(doc, {
       startY: y,
       margin: { left: MARGIN_X, right: MARGIN_X, top: HEADER_CONTINUATION_Y, bottom: 18 },
-      rowPageBreak: 'avoid',
+      rowPageBreak: 'auto',
       head: [['DESCRIPCIÓN', 'CANTIDAD', 'UNIDAD', 'OBSERVACIÓN']],
       body: service.materials.map((m) => [
         m.description || '—',
@@ -530,7 +531,7 @@ export async function generateServiceReport(
         m.observation?.trim() || '—',
       ]),
       styles: {
-        font: 'helvetica',
+        font: 'Roboto',
         fontSize: 8.4,
         cellPadding: 2.6,
         lineColor: BORDER_GRAY,
@@ -540,6 +541,7 @@ export async function generateServiceReport(
       headStyles: {
         fillColor: BRAND_DARK,
         textColor: WHITE,
+        font: 'Oswald',
         fontStyle: 'bold',
         fontSize: 8,
       },
@@ -564,23 +566,23 @@ export async function generateServiceReport(
 
     if (prepared.length > 0) {
       y += 2;
-      y = drawSectionHeading(doc, y, 'Registro fotográfico', '04');
+      y = drawSectionHeading(doc, y, 'Registro fotográfico', '04', 82);
 
-      const colGap = 5;
-      const cellW = (CONTENT_W - colGap) / 2;
-      const imgMaxH = 58;
+      const imgMaxW = CONTENT_W - 8;
+      const imgMaxH = 66;
+      let photoNumber = 0;
 
       for (const stageDef of PHOTO_STAGES) {
         const group = prepared.filter((p) => p.stage === stageDef.value);
         if (group.length === 0) continue;
 
-        if (y + 72 > FOOTER_SAFE_Y) {
+        if (y + 76 > FOOTER_SAFE_Y) {
           doc.addPage();
           y = HEADER_CONTINUATION_Y;
         }
 
         doc.setTextColor(...BRAND_DARK);
-        doc.setFont('helvetica', 'bold');
+        doc.setFont('Oswald', 'bold');
         doc.setFontSize(8.8);
         doc.text(PHOTO_STAGE_LABELS[stageDef.value].toUpperCase(), MARGIN_X, y + 3.5);
         doc.setDrawColor(...BRAND_ORANGE);
@@ -588,40 +590,35 @@ export async function generateServiceReport(
         doc.line(MARGIN_X, y + 4.8, MARGIN_X + 38, y + 4.8);
         y += 8;
 
-        for (let i = 0; i < group.length; i += 2) {
-          const rowItems = group.slice(i, i + 2);
-          const rowBoxH = imgMaxH + 10;
-
-          if (y + rowBoxH > FOOTER_SAFE_Y) {
+        for (const item of group) {
+          if (y + imgMaxH + 10 > FOOTER_SAFE_Y) {
             doc.addPage();
             y = HEADER_CONTINUATION_Y;
           }
+          photoNumber += 1;
+          doc.setFillColor(...WHITE);
+          doc.setDrawColor(...BORDER_GRAY);
+          doc.setLineWidth(0.3);
+          doc.roundedRect(MARGIN_X, y, CONTENT_W, imgMaxH + 4, 1, 1, 'FD');
 
-          rowItems.forEach((item, colIdx) => {
-            const x = MARGIN_X + colIdx * (cellW + colGap);
-            doc.setFillColor(...WHITE);
-            doc.setDrawColor(...BORDER_GRAY);
-            doc.setLineWidth(0.3);
-            doc.rect(x, y, cellW, rowBoxH, 'FD');
+          const ratio = Math.min(imgMaxW / item.width, imgMaxH / item.height);
+          const drawW = item.width * ratio;
+          const drawH = item.height * ratio;
+          const imgX = MARGIN_X + (CONTENT_W - drawW) / 2;
+          const imgY = y + 2 + (imgMaxH - drawH) / 2;
+          const imageFormat = item.dataUrl.startsWith('data:image/png')
+            ? 'PNG'
+            : item.dataUrl.startsWith('data:image/webp')
+              ? 'WEBP'
+              : 'JPEG';
+          doc.addImage(item.dataUrl, imageFormat, imgX, imgY, drawW, drawH, undefined, 'FAST');
 
-            const pad = 2;
-            const maxW = cellW - pad * 2;
-            const ratio = Math.min(maxW / item.width, imgMaxH / item.height);
-            const drawW = item.width * ratio;
-            const drawH = item.height * ratio;
-            const imgX = x + pad + (maxW - drawW) / 2;
-            const imgY = y + pad + (imgMaxH - drawH) / 2;
-
-            doc.addImage(item.dataUrl, 'JPEG', imgX, imgY, drawW, drawH, undefined, 'FAST');
-
-            doc.setTextColor(...TEXT_MUTED);
-            doc.setFont('helvetica', 'normal');
-            doc.setFontSize(7.4);
-            const captionText = item.caption || PHOTO_STAGE_LABELS[item.stage];
-            doc.text(doc.splitTextToSize(captionText, cellW - 4)[0], x + 2.2, y + imgMaxH + 6.5);
-          });
-
-          y += rowBoxH + 4;
+          y = drawTextBlock(
+            doc,
+            y + imgMaxH + 7,
+            `Fotografía ${photoNumber}`,
+            item.caption?.trim() || PHOTO_STAGE_LABELS[item.stage]
+          );
         }
       }
     }
@@ -629,7 +626,7 @@ export async function generateServiceReport(
 
   // 14 & 15. Recomendaciones técnicas y trabajos pendientes
   y += 2;
-  y = drawSectionHeading(doc, y, 'Recomendaciones y trabajos pendientes', photos.length > 0 ? '05' : '04');
+  y = drawSectionHeading(doc, y, 'Recomendaciones y trabajos pendientes', photos.length > 0 ? '05' : '04', 58);
   y = drawTextBlock(doc, y, 'Recomendaciones técnicas', service.diagnosis.recommendations);
   y = drawTextBlock(doc, y, 'Trabajos pendientes', service.diagnosis.pendingWork);
 
@@ -647,7 +644,7 @@ export async function generateServiceReport(
     doc.line(MARGIN_X, PAGE_H - 12, PAGE_W - MARGIN_X, PAGE_H - 12);
 
     doc.setTextColor(...TEXT_MUTED);
-    doc.setFont('helvetica', 'normal');
+    doc.setFont('Roboto', 'normal');
     doc.setFontSize(7.5);
     doc.text(
       `RiegoPro · Informe técnico ${service.code} · Técnico: ${service.technician}`,
@@ -656,7 +653,7 @@ export async function generateServiceReport(
     );
 
     doc.setTextColor(...BRAND_DARK);
-    doc.setFont('helvetica', 'bold');
+    doc.setFont('Roboto', 'bold');
     doc.text(`Página ${p} de ${totalPages}`, PAGE_W - MARGIN_X, PAGE_H - 7.5, {
       align: 'right',
     });

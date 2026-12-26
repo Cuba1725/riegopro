@@ -6,7 +6,7 @@ import {
   createInitialChecklist,
 } from '../constants/checklist';
 import { buildPdfFileName, generateServiceReport } from '../pdf/generateServiceReport';
-import type { ServiceRecord } from '../types/domain';
+import type { ServicePhoto, ServiceRecord } from '../types/domain';
 
 function makeSampleService(): ServiceRecord {
   const checklist = createInitialChecklist();
@@ -114,5 +114,50 @@ describe('Motor PDF offline RiegoPro', () => {
     const header = await readPdfHeader(result.blob);
     expect(header.startsWith('%PDF-')).toBe(true);
     expect(result.blob.size).toBeGreaterThan(1000);
+  });
+
+  it('mantiene datos extensos en páginas adicionales e incorpora logo y fuentes locales', async () => {
+    const longService: ServiceRecord = {
+      ...makeSampleService(),
+      clientName: `Razón social Ñandú ${'de Danny del Riego '.repeat(8)}`,
+      address: `Dirección del establecimiento ${'sobre la avenida principal número '.repeat(12)}`,
+      locality: `Localidad y partido ${'de la provincia de Buenos Aires '.repeat(8)}`,
+      diagnosis: {
+        general: `Diagnóstico hidráulico con presión variable y pérdidas en los ramales ${'Se recomienda inspeccionar válvulas y uniones. '.repeat(35)}`,
+        problemsDetected: `Se detectaron pérdidas y desgaste en componentes ${'Revisar el funcionamiento antes de cada temporada. '.repeat(35)}`,
+        repairsPerformed: `Se reemplazaron conexiones y se calibró el controlador ${'Se realizó una prueba completa con el sistema en marcha. '.repeat(35)}`,
+        pendingWork: '',
+        recommendations: '',
+      },
+      checklist: (() => {
+        const checklist = createInitialChecklist();
+        checklist[0].items[0].observation = `Observación extensa con ñ y acentos ${'Comprobar el sistema y documentar el resultado. '.repeat(45)}`;
+        return checklist;
+      })(),
+    };
+
+    const jpegBytes = Uint8Array.from(
+      atob('/9j/4AAQSkZJRgABAQAAAAAAAAD/2wBDAAYEBQYFBAYGBQYHBwYIChAKCgkJChQODwwQFxQYGBcUFhYaHSUfGhsjHBYWICwgIyYnKSopGR8tMC0oMCUoKSj/2wBDAQcHBwoIChMKChMoGhYaKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCj/wAARCAAGAAgDASIAAhEBAxEB/8QAFQABAQAAAAAAAAAAAAAAAAAAAAX/xAAUEAEAAAAAAAAAAAAAAAAAAAAA/8QAFQEBAQAAAAAAAAAAAAAAAAAABgf/xAAUEQEAAAAAAAAAAAAAAAAAAAAA/9oADAMBAAIRAxEAPwC+AnJs/9k='),
+      (character) => character.charCodeAt(0)
+    );
+    const photo: ServicePhoto = {
+      id: 'photo-long-caption',
+      serviceId: longService.id,
+      stage: 'antes',
+      mimeType: 'image/jpeg',
+      blob: new Blob([jpegBytes], { type: 'image/jpeg' }),
+      width: 8,
+      height: 6,
+      caption: `Fotografía con descripción extensa ${'La imagen documenta el estado inicial del sistema y sus componentes. '.repeat(35)}`,
+      createdAt: longService.createdAt,
+    };
+    const result = await generateServiceReport(longService, [photo]);
+    const pdfText = await result.blob.text();
+    const pageCount = (pdfText.match(/\/Type \/Page\b/g) ?? []).length;
+
+    expect(pageCount).toBeGreaterThan(1);
+    expect(pdfText).toContain('/FontFile2');
+    expect(pdfText).toContain('/ToUnicode');
+    expect(pdfText).toContain('/Subtype /Image');
   });
 });
