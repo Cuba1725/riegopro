@@ -1,7 +1,8 @@
-import { beforeEach, describe, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { db } from '../db/database';
 import {
   createClient,
+  createClientWithProperty,
   createProperty,
   deleteClient,
   listPropertiesByClient,
@@ -27,6 +28,7 @@ describe('Persistencia offline en IndexedDB', () => {
     await db.photos.clear();
     await db.settings.clear();
   });
+  afterEach(() => vi.restoreAllMocks());
 
   it('permite crear cliente, múltiples propiedades y múltiples servicios con códigos únicos', async () => {
     const client = await createClient({ name: 'Estancia El Alba', phone: '11 4444-5555' });
@@ -64,6 +66,16 @@ describe('Persistencia offline en IndexedDB', () => {
     const persisted = await getService(service.id);
     expect(persisted?.clientName).toBe('Juan Pérez');
     expect(persisted?.phone).toBe('11 2222-3333');
+  });
+
+  it('revierte el alta del cliente si falla la creación de su propiedad', async () => {
+    vi.spyOn(db.properties, 'add').mockRejectedValueOnce(new Error('falló IndexedDB'));
+    await expect(createClientWithProperty({
+      name: 'Alta incompleta',
+      phone: '',
+      property: { label: 'Principal', address: 'Ruta 1', locality: 'Pilar' },
+    })).rejects.toThrow('falló IndexedDB');
+    expect(await db.clients.where('name').equals('Alta incompleta').count()).toBe(0);
   });
 
   it('permite finalizar, reabrir y duplicar reiniciando checklist a no_revisado', async () => {

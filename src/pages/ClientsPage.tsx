@@ -41,6 +41,9 @@ export function ClientsPage({ onStartServiceForClient }: ClientsPageProps) {
   const [cEmail, setCEmail] = useState('');
   const [cNotes, setCNotes] = useState('');
   const [clientError, setClientError] = useState<string | null>(null);
+  const [propertyError, setPropertyError] = useState<string | null>(null);
+  const [operationBusy, setOperationBusy] = useState(false);
+  const [deleteError, setDeleteError] = useState<string | null>(null);
 
   // Form propiedad
   const [propClientId, setPropClientId] = useState<string | null>(null);
@@ -97,31 +100,30 @@ export function ClientsPage({ onStartServiceForClient }: ClientsPageProps) {
   };
 
   const handleSaveClient = async () => {
+    if (operationBusy) return;
     if (!cName.trim()) {
       setClientError('El nombre es obligatorio.');
       return;
     }
     setClientError(null);
-    if (editingClient) {
-      await updateClient(editingClient.id, {
-        name: cName,
-        phone: cPhone,
-        email: cEmail,
-        notes: cNotes,
-      });
-    } else {
-      const created = await createClient({
-        name: cName,
-        phone: cPhone,
-        email: cEmail,
-        notes: cNotes,
-      });
-      setExpandedId(created.id);
+    setOperationBusy(true);
+    try {
+      if (editingClient) {
+        await updateClient(editingClient.id, { name: cName, phone: cPhone, email: cEmail, notes: cNotes });
+      } else {
+        const created = await createClient({ name: cName, phone: cPhone, email: cEmail, notes: cNotes });
+        setExpandedId(created.id);
+      }
+      setShowClientForm(false);
+    } catch (error) {
+      setClientError(error instanceof Error ? `No se pudo guardar el cliente: ${error.message}. Puedes reintentar.` : 'No se pudo guardar el cliente. Puedes reintentar.');
+    } finally {
+      setOperationBusy(false);
     }
-    setShowClientForm(false);
   };
 
   const openNewProperty = (clientId: string) => {
+    setPropertyError(null);
     setPropClientId(clientId);
     setEditingProp(null);
     setPLabel('');
@@ -131,6 +133,7 @@ export function ClientsPage({ onStartServiceForClient }: ClientsPageProps) {
   };
 
   const openEditProperty = (prop: Property) => {
+    setPropertyError(null);
     setPropClientId(prop.clientId);
     setEditingProp(prop);
     setPLabel(prop.label);
@@ -140,38 +143,55 @@ export function ClientsPage({ onStartServiceForClient }: ClientsPageProps) {
   };
 
   const handleSaveProperty = async () => {
-    if (!propClientId || !pAddress.trim()) return;
-    if (editingProp) {
-      await updateProperty(editingProp.id, {
-        label: pLabel,
-        address: pAddress,
-        locality: pLocality,
-        notes: pNotes,
-      });
-    } else {
-      await createProperty({
-        clientId: propClientId,
-        label: pLabel || 'Propiedad principal',
-        address: pAddress,
-        locality: pLocality,
-        notes: pNotes,
-      });
+    if (!propClientId || operationBusy) return;
+    if (!pAddress.trim()) {
+      setPropertyError('La dirección es obligatoria.');
+      return;
     }
-    setPropClientId(null);
-    setEditingProp(null);
+    setPropertyError(null);
+    setOperationBusy(true);
+    try {
+      if (editingProp) {
+        await updateProperty(editingProp.id, { label: pLabel, address: pAddress, locality: pLocality, notes: pNotes });
+      } else {
+        await createProperty({ clientId: propClientId, label: pLabel || 'Propiedad principal', address: pAddress, locality: pLocality, notes: pNotes });
+      }
+      setPropClientId(null);
+      setEditingProp(null);
+    } catch (error) {
+      setPropertyError(error instanceof Error ? `No se pudo guardar la propiedad: ${error.message}. Puedes reintentar.` : 'No se pudo guardar la propiedad. Puedes reintentar.');
+    } finally {
+      setOperationBusy(false);
+    }
   };
 
   const handleConfirmDeleteClient = async () => {
-    if (!deleteClientTarget) return;
-    await deleteClient(deleteClientTarget.id);
-    if (expandedId === deleteClientTarget.id) setExpandedId(null);
-    setDeleteClientTarget(null);
+    if (!deleteClientTarget || operationBusy) return;
+    setOperationBusy(true);
+    setDeleteError(null);
+    try {
+      await deleteClient(deleteClientTarget.id);
+      if (expandedId === deleteClientTarget.id) setExpandedId(null);
+      setDeleteClientTarget(null);
+    } catch (error) {
+      setDeleteError(error instanceof Error ? `No se pudo eliminar el cliente: ${error.message}. Puedes reintentar.` : 'No se pudo eliminar el cliente. Puedes reintentar.');
+    } finally {
+      setOperationBusy(false);
+    }
   };
 
   const handleConfirmDeleteProp = async () => {
-    if (!deletePropTarget) return;
-    await deleteProperty(deletePropTarget.id);
-    setDeletePropTarget(null);
+    if (!deletePropTarget || operationBusy) return;
+    setOperationBusy(true);
+    setDeleteError(null);
+    try {
+      await deleteProperty(deletePropTarget.id);
+      setDeletePropTarget(null);
+    } catch (error) {
+      setDeleteError(error instanceof Error ? `No se pudo eliminar la propiedad: ${error.message}. Puedes reintentar.` : 'No se pudo eliminar la propiedad. Puedes reintentar.');
+    } finally {
+      setOperationBusy(false);
+    }
   };
 
   return (
@@ -219,8 +239,9 @@ export function ClientsPage({ onStartServiceForClient }: ClientsPageProps) {
               <button
                 type="button"
                 aria-label="Cerrar formulario"
+                disabled={operationBusy}
                 onClick={() => setShowClientForm(false)}
-                className="p-1 text-neutral-500"
+                className="p-1 text-neutral-500 disabled:opacity-50"
               >
                 <X className="w-5 h-5" />
               </button>
@@ -259,9 +280,10 @@ export function ClientsPage({ onStartServiceForClient }: ClientsPageProps) {
             <button
               type="button"
               onClick={() => void handleSaveClient()}
+              disabled={operationBusy}
               className="w-full min-h-12 rounded-md bg-[#FF8C00] text-[#262626] font-bold text-sm uppercase tracking-wide"
             >
-              {editingClient ? 'Guardar cambios' : 'Crear cliente'}
+              {operationBusy ? 'Guardando…' : editingClient ? 'Guardar cambios' : 'Crear cliente'}
             </button>
           </section>
         )}
@@ -343,7 +365,10 @@ export function ClientsPage({ onStartServiceForClient }: ClientsPageProps) {
                       </button>
                       <button
                         type="button"
-                        onClick={() => setDeleteClientTarget(client)}
+                        onClick={() => {
+                          setDeleteError(null);
+                          setDeleteClientTarget(client);
+                        }}
                         className="min-h-10 rounded border border-red-200 bg-red-50 text-red-700 font-bold text-xs uppercase flex items-center justify-center gap-1"
                       >
                         <Trash2 className="w-3.5 h-3.5" />
@@ -370,6 +395,7 @@ export function ClientsPage({ onStartServiceForClient }: ClientsPageProps) {
 
                       {propClientId === client.id && (
                         <div className="bg-white border-2 border-[#FF8C00] rounded p-3 space-y-2">
+                          {propertyError && <p role="alert" className="text-xs font-bold text-red-700">{propertyError}</p>}
                           <input
                             type="text"
                             value={pLabel}
@@ -395,6 +421,7 @@ export function ClientsPage({ onStartServiceForClient }: ClientsPageProps) {
                             <button
                               type="button"
                               onClick={() => {
+                                setPropertyError(null);
                                 setPropClientId(null);
                                 setEditingProp(null);
                               }}
@@ -405,9 +432,10 @@ export function ClientsPage({ onStartServiceForClient }: ClientsPageProps) {
                             <button
                               type="button"
                               onClick={() => void handleSaveProperty()}
+                              disabled={operationBusy}
                               className="flex-1 min-h-10 rounded bg-[#FF8C00] text-[#262626] text-xs font-bold uppercase"
                             >
-                              Guardar
+                              {operationBusy ? 'Guardando…' : 'Guardar'}
                             </button>
                           </div>
                         </div>
@@ -452,7 +480,10 @@ export function ClientsPage({ onStartServiceForClient }: ClientsPageProps) {
                               <button
                                 type="button"
                                 aria-label="Eliminar propiedad"
-                                onClick={() => setDeletePropTarget(prop)}
+                                onClick={() => {
+                                  setDeleteError(null);
+                                  setDeletePropTarget(prop);
+                                }}
                                 className="p-2 rounded bg-red-50 text-red-700"
                               >
                                 <Trash2 className="w-4 h-4" />
@@ -474,7 +505,9 @@ export function ClientsPage({ onStartServiceForClient }: ClientsPageProps) {
         open={deleteClientTarget !== null}
         title="Eliminar cliente"
         message={`¿Eliminar a "${deleteClientTarget?.name ?? ''}" y sus propiedades? Los servicios ya registrados se conservarán en el historial con sus datos originales.`}
-        confirmLabel="Eliminar"
+        confirmLabel={operationBusy ? 'Eliminando…' : 'Eliminar'}
+        errorMessage={deleteError}
+        busy={operationBusy}
         onConfirm={() => void handleConfirmDeleteClient()}
         onCancel={() => setDeleteClientTarget(null)}
       />
@@ -483,7 +516,9 @@ export function ClientsPage({ onStartServiceForClient }: ClientsPageProps) {
         open={deletePropTarget !== null}
         title="Eliminar propiedad"
         message={`¿Seguro que quieres eliminar la propiedad "${deletePropTarget?.label ?? ''}"?`}
-        confirmLabel="Eliminar"
+        confirmLabel={operationBusy ? 'Eliminando…' : 'Eliminar'}
+        errorMessage={deleteError}
+        busy={operationBusy}
         onConfirm={() => void handleConfirmDeleteProp()}
         onCancel={() => setDeletePropTarget(null)}
       />

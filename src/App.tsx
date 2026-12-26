@@ -48,7 +48,11 @@ export function App() {
   );
 
   const handleBack = useCallback((): boolean => {
-    if (route.view === 'service-edit' || route.view === 'service-detail') {
+    if (route.view === 'service-edit') {
+      window.dispatchEvent(new Event('riegopro:request-editor-exit'));
+      return true;
+    }
+    if (route.view === 'service-detail') {
       setRoute({ view: previousView });
       return true;
     }

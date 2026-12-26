@@ -27,11 +27,12 @@ import {
   computeChecklistSummary,
   formatTimeShort,
 } from '../constants/checklist';
-import { createClient, createProperty } from '../db/clientsRepo';
+import { createClientWithProperty } from '../db/clientsRepo';
 import { db } from '../db/database';
 import { listPhotosByService } from '../db/photosRepo';
 import { deleteService, finalizeService, getService } from '../db/servicesRepo';
 import { useAutosave } from '../hooks/useAutosave';
+import { applyClientSelection, applyPropertySelection, saveBeforeExit } from '../services/serviceEditorData';
 import { generateServiceReport, type GeneratedPdf } from '../pdf/generateServiceReport';
 import type {
   CheckStatus,
@@ -89,6 +90,8 @@ export function ServiceEditorPage({
   const [newClientPhone, setNewClientPhone] = useState('');
   const [newClientAddress, setNewClientAddress] = useState('');
   const [newClientLocality, setNewClientLocality] = useState('');
+  const [creatingQuickClient, setCreatingQuickClient] = useState(false);
+  const [leavingEditor, setLeavingEditor] = useState(false);
 
   // Fotos reactivas desde IndexedDB
   const [photoRefreshKey, setPhotoRefreshKey] = useState(0);
@@ -140,45 +143,15 @@ export function ServiceEditorPage({
 
   const handleSelectClient = (clientId: string) => {
     const found: Client | undefined = clients.find((c) => c.id === clientId);
-    if (!found) {
-      patchService((prev) => ({
-        ...prev,
-        clientId: '',
-        clientName: '',
-        phone: '',
-        propertyId: undefined,
-        propertyLabel: undefined,
-      }));
-      return;
-    }
-    patchService((prev) => ({
-      ...prev,
-      clientId: found.id,
-      clientName: found.name,
-      phone: found.phone,
-      propertyId: undefined,
-      propertyLabel: undefined,
-    }));
+    patchService((prev) => applyClientSelection(prev, found));
     setErrorMsg(null);
   };
 
   const handleSelectProperty = (propertyId: string) => {
-    const found = clientProperties.find((p) => p.id === propertyId);
-    if (!found) {
-      patchService((prev) => ({
-        ...prev,
-        propertyId: undefined,
-        propertyLabel: undefined,
-      }));
-      return;
-    }
-    patchService((prev) => ({
-      ...prev,
-      propertyId: found.id,
-      propertyLabel: found.label,
-      address: found.address,
-      locality: found.locality,
-    }));
+    const found = clientProperties.find(
+      (p) => p.id === propertyId && p.clientId === service?.clientId
+    );
+    patchService((prev) => applyPropertySelection(prev, found));
   };
 
   const handleCreateQuickClient = async () => {
@@ -187,34 +160,35 @@ export function ServiceEditorPage({
       return;
     }
     setErrorMsg(null);
-    const createdClient = await createClient({
-      name: newClientName,
-      phone: newClientPhone,
-    });
-    let createdProp: Property | undefined;
-    if (newClientAddress.trim()) {
-      createdProp = await createProperty({
-        clientId: createdClient.id,
-        label: 'Principal',
-        address: newClientAddress,
-        locality: newClientLocality,
+    setCreatingQuickClient(true);
+    try {
+      const created = await createClientWithProperty({
+        name: newClientName,
+        phone: newClientPhone,
+        property: newClientAddress.trim()
+          ? { label: 'Principal', address: newClientAddress, locality: newClientLocality }
+          : undefined,
       });
+      patchService((prev) => ({
+        ...prev,
+        clientId: created.client.id,
+        clientName: created.client.name,
+        phone: created.client.phone,
+        propertyId: created.property?.id,
+        propertyLabel: created.property?.label,
+        address: created.property?.address ?? '',
+        locality: created.property?.locality ?? '',
+      }));
+      setNewClientName('');
+      setNewClientPhone('');
+      setNewClientAddress('');
+      setNewClientLocality('');
+      setShowNewClientForm(false);
+    } catch (error) {
+      setErrorMsg(error instanceof Error ? `No se pudo crear el cliente y su propiedad: ${error.message}. Puedes reintentar.` : 'No se pudo crear el cliente y su propiedad. Revisa los datos e intenta nuevamente.');
+    } finally {
+      setCreatingQuickClient(false);
     }
-    patchService((prev) => ({
-      ...prev,
-      clientId: createdClient.id,
-      clientName: createdClient.name,
-      phone: createdClient.phone,
-      propertyId: createdProp?.id,
-      propertyLabel: createdProp?.label,
-      address: createdProp?.address ?? newClientAddress.trim(),
-      locality: createdProp?.locality ?? newClientLocality.trim(),
-    }));
-    setNewClientName('');
-    setNewClientPhone('');
-    setNewClientAddress('');
-    setNewClientLocality('');
-    setShowNewClientForm(false);
   };
 
   const handleChecklistStatus = (
@@ -273,14 +247,15 @@ export function ServiceEditorPage({
   const handleGeneratePdf = async () => {
     if (!service) return;
     setErrorMsg(null);
-    await flush();
     setGeneratingPdf(true);
     try {
+      await flush();
       const latestPhotos = await listPhotosByService(service.id);
-      const generated = await generateServiceReport(service, latestPhotos);
+      const latestService = (await getService(service.id)) ?? service;
+      const generated = await generateServiceReport(latestService, latestPhotos);
       setPdfPreview(generated);
-    } catch {
-      setErrorMsg('No se pudo generar el PDF. Revisa los datos e intenta nuevamente.');
+    } catch (error) {
+      setErrorMsg(error instanceof Error ? `No se pudo guardar o generar el PDF: ${error.message}. Reintenta la operación.` : 'No se pudo guardar o generar el PDF. Reintenta la operación.');
     } finally {
       setGeneratingPdf(false);
     }
@@ -301,6 +276,7 @@ export function ServiceEditorPage({
     if (!service) return;
     setConfirmFinalizeOpen(false);
     try {
+      await flush();
       const finalized = await finalizeService(service);
       setService(finalized);
       onFinalized(finalized.id);
@@ -310,9 +286,31 @@ export function ServiceEditorPage({
   };
 
   const handleSaveAndBack = async () => {
-    await flush();
-    onBack();
+    if (leavingEditor) return;
+    setLeavingEditor(true);
+    try {
+      await saveBeforeExit(flush, onBack);
+    } catch (error) {
+      setErrorMsg(error instanceof Error ? `No se pudieron guardar los últimos cambios. Reintenta antes de salir. ${error.message}` : 'No se pudieron guardar los últimos cambios. Reintenta antes de salir.');
+    } finally {
+      setLeavingEditor(false);
+    }
   };
+
+  const handleRetrySave = async () => {
+    try {
+      await flush();
+      setErrorMsg(null);
+    } catch (error) {
+      setErrorMsg(error instanceof Error ? `No se pudo guardar: ${error.message}. Puedes reintentar.` : 'No se pudo guardar. Puedes reintentar.');
+    }
+  };
+
+  useEffect(() => {
+    const requestExit = () => void handleSaveAndBack();
+    window.addEventListener('riegopro:request-editor-exit', requestExit);
+    return () => window.removeEventListener('riegopro:request-editor-exit', requestExit);
+  }, [handleSaveAndBack]);
 
   const handleConfirmDelete = async () => {
     setConfirmDeleteOpen(false);
@@ -359,8 +357,9 @@ export function ServiceEditorPage({
             <button
               type="button"
               aria-label="Volver"
+              disabled={leavingEditor}
               onClick={() => void handleSaveAndBack()}
-              className="min-h-10 min-w-10 rounded flex items-center justify-center text-white active:bg-neutral-700 shrink-0"
+              className="min-h-10 min-w-10 rounded flex items-center justify-center text-white active:bg-neutral-700 shrink-0 disabled:opacity-50"
             >
               <ArrowLeft className="w-5 h-5" />
             </button>
@@ -377,9 +376,18 @@ export function ServiceEditorPage({
                 {saveStatus === 'saving' && 'Guardando cambios…'}
                 {saveStatus === 'saved' &&
                   `Guardado offline${lastSavedAt ? ` · ${formatTimeShort(lastSavedAt)}` : ''}`}
-                {saveStatus === 'error' && 'Error al guardar en dispositivo'}
+                {saveStatus === 'error' && 'Error al guardar en dispositivo · reintentar'}
                 {saveStatus === 'idle' && 'Autoguardado local activo'}
               </p>
+              {saveStatus === 'error' && (
+                <button
+                  type="button"
+                  onClick={() => void handleRetrySave()}
+                  className="text-[11px] font-bold text-[#FF8C00] underline"
+                >
+                  Reintentar guardado
+                </button>
+              )}
             </div>
           </div>
 
@@ -419,7 +427,9 @@ export function ServiceEditorPage({
                 key={key}
                 type="button"
                 onClick={() => {
-                  void flush();
+                  void flush().catch((error) => {
+                    setErrorMsg(error instanceof Error ? `No se pudieron guardar los cambios: ${error.message}. Puedes reintentar.` : 'No se pudieron guardar los cambios. Puedes reintentar.');
+                  });
                   setActiveTab(key);
                 }}
                 className={`flex-1 min-w-[74px] min-h-[50px] px-2 flex flex-col items-center justify-center gap-0.5 text-[11px] font-bold uppercase tracking-wide border-b-2 transition-colors ${
@@ -464,8 +474,9 @@ export function ServiceEditorPage({
                 </h2>
                 <button
                   type="button"
+                  disabled={creatingQuickClient}
                   onClick={() => setShowNewClientForm((prev) => !prev)}
-                  className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded bg-[#262626] text-[#FF8C00] text-xs font-bold uppercase tracking-wide"
+                  className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded bg-[#262626] text-[#FF8C00] text-xs font-bold uppercase tracking-wide disabled:opacity-50"
                 >
                   <UserPlus className="w-3.5 h-3.5" />
                   {showNewClientForm ? 'Cerrar' : 'Nuevo rápido'}
@@ -507,11 +518,12 @@ export function ServiceEditorPage({
                   />
                   <button
                     type="button"
+                    disabled={creatingQuickClient}
                     onClick={() => void handleCreateQuickClient()}
-                    className="w-full min-h-11 rounded bg-[#FF8C00] text-[#262626] font-bold text-sm uppercase tracking-wide flex items-center justify-center gap-1.5"
+                    className="w-full min-h-11 rounded bg-[#FF8C00] text-[#262626] font-bold text-sm uppercase tracking-wide flex items-center justify-center gap-1.5 disabled:opacity-60"
                   >
                     <Plus className="w-4 h-4" />
-                    Guardar y asignar
+                    {creatingQuickClient ? 'Guardando…' : 'Guardar y asignar'}
                   </button>
                 </div>
               ) : (
@@ -849,8 +861,9 @@ export function ServiceEditorPage({
 
               <button
                 type="button"
+                disabled={leavingEditor}
                 onClick={() => void handleSaveAndBack()}
-                className="w-full min-h-12 rounded-md bg-white text-[#262626] border border-neutral-400 font-bold text-sm uppercase tracking-wide flex items-center justify-center gap-2 active:bg-neutral-100"
+                className="w-full min-h-12 rounded-md bg-white text-[#262626] border border-neutral-400 font-bold text-sm uppercase tracking-wide flex items-center justify-center gap-2 active:bg-neutral-100 disabled:opacity-50"
               >
                 <Save className="w-4 h-4" />
                 Guardar borrador y salir

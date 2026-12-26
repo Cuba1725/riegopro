@@ -16,6 +16,50 @@ export interface CreatePropertyInput {
   notes?: string;
 }
 
+export interface CreateClientWithPropertyInput extends CreateClientInput {
+  property?: Omit<CreatePropertyInput, 'clientId'>;
+}
+
+/** Crea el cliente y su propiedad opcional en una sola transacción. */
+export async function createClientWithProperty(
+  input: CreateClientWithPropertyInput
+): Promise<{ client: Client; property?: Property }> {
+  const name = input.name.trim();
+  if (!name) throw new Error('El nombre del cliente es obligatorio.');
+  const address = input.property?.address.trim() ?? '';
+  if (input.property && !address) {
+    throw new Error('La dirección de la propiedad es obligatoria.');
+  }
+  const now = new Date().toISOString();
+  const client: Client = {
+    id: crypto.randomUUID(),
+    name,
+    phone: input.phone.trim(),
+    email: input.email?.trim() || undefined,
+    notes: input.notes?.trim() || undefined,
+    createdAt: now,
+    updatedAt: now,
+  };
+  const property = input.property
+    ? {
+        id: crypto.randomUUID(),
+        clientId: client.id,
+        label: input.property.label.trim() || 'Propiedad principal',
+        address,
+        locality: input.property.locality.trim(),
+        notes: input.property.notes?.trim() || undefined,
+        createdAt: now,
+        updatedAt: now,
+      }
+    : undefined;
+
+  await db.transaction('rw', db.clients, db.properties, async () => {
+    await db.clients.add(client);
+    if (property) await db.properties.add(property);
+  });
+  return { client, property };
+}
+
 export async function createClient(input: CreateClientInput): Promise<Client> {
   const name = input.name.trim();
   if (!name) {
