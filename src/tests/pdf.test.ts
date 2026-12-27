@@ -1,3 +1,4 @@
+import logoPngDataUrl from '../../public/assets/logo-riegopro-pdf.png?inline';
 import { describe, expect, it } from 'vitest';
 import {
   DEFAULT_TECHNICIAN,
@@ -129,6 +130,11 @@ describe('Motor PDF offline RiegoPro', () => {
         pendingWork: '',
         recommendations: '',
       },
+      materials: [
+        { id: 'm-long', description: `Electroválvula para sector ${'de la instalación principal '.repeat(8)}`, quantity: '12', unit: 'u', observation: `Reemplazo y prueba ${'Se validó estanqueidad al cierre. '.repeat(12)}` },
+        { id: 'm-2', description: 'Tubería de polietileno', quantity: '32', unit: 'm', observation: 'Tramo norte' },
+        { id: 'm-3', description: 'Conectores', quantity: '8', unit: 'u' },
+      ],
       checklist: (() => {
         const checklist = createInitialChecklist();
         checklist[0].items[0].observation = `Observación extensa con ñ y acentos ${'Comprobar el sistema y documentar el resultado. '.repeat(45)}`;
@@ -140,18 +146,14 @@ describe('Motor PDF offline RiegoPro', () => {
       atob('/9j/4AAQSkZJRgABAQAAAAAAAAD/2wBDAAYEBQYFBAYGBQYHBwYIChAKCgkJChQODwwQFxQYGBcUFhYaHSUfGhsjHBYWICwgIyYnKSopGR8tMC0oMCUoKSj/2wBDAQcHBwoIChMKChMoGhYaKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCj/wAARCAAGAAgDASIAAhEBAxEB/8QAFQABAQAAAAAAAAAAAAAAAAAAAAX/xAAUEAEAAAAAAAAAAAAAAAAAAAAA/8QAFQEBAQAAAAAAAAAAAAAAAAAABgf/xAAUEQEAAAAAAAAAAAAAAAAAAAAA/9oADAMBAAIRAxEAPwC+AnJs/9k='),
       (character) => character.charCodeAt(0)
     );
-    const photo: ServicePhoto = {
-      id: 'photo-long-caption',
-      serviceId: longService.id,
-      stage: 'antes',
-      mimeType: 'image/jpeg',
-      blob: new Blob([jpegBytes], { type: 'image/jpeg' }),
-      width: 8,
-      height: 6,
-      caption: `Fotografía con descripción extensa ${'La imagen documenta el estado inicial del sistema y sus componentes. '.repeat(35)}`,
-      createdAt: longService.createdAt,
-    };
-    const result = await generateServiceReport(longService, [photo]);
+    const photoBlob = new Blob([jpegBytes], { type: 'image/jpeg' });
+    const photos: ServicePhoto[] = [
+      { id: 'photo-1', serviceId: longService.id, stage: 'antes', mimeType: 'image/jpeg', blob: photoBlob, width: 8, height: 6, caption: `Fotografía inicial ${'La imagen documenta el estado del sistema y sus componentes. '.repeat(35)}`, createdAt: longService.createdAt },
+      { id: 'photo-2', serviceId: longService.id, stage: 'durante', mimeType: 'image/jpeg', blob: photoBlob, width: 8, height: 6, caption: 'Intervención en electroválvula del sector norte.', createdAt: longService.createdAt },
+      { id: 'photo-3', serviceId: longService.id, stage: 'despues', mimeType: 'image/jpeg', blob: photoBlob, width: 8, height: 6, caption: 'Prueba final de funcionamiento.', createdAt: longService.createdAt },
+    ];
+    const snapshot = JSON.stringify(longService);
+    const result = await generateServiceReport(longService, photos);
     const pdfText = await result.blob.text();
     const pageCount = (pdfText.match(/\/Type \/Page\b/g) ?? []).length;
 
@@ -159,5 +161,20 @@ describe('Motor PDF offline RiegoPro', () => {
     expect(pdfText).toContain('/FontFile2');
     expect(pdfText).toContain('/ToUnicode');
     expect(pdfText).toContain('/Subtype /Image');
+    expect(pdfText).toContain('/SMask');
+    expect(JSON.stringify(longService)).toBe(snapshot);
+  });
+
+  it('usa un PNG RGBA del logo para preservar la transparencia al incrustarlo', async () => {
+    expect(logoPngDataUrl).toMatch(/^data:image\/png;base64,/i);
+    const logoBytes = Uint8Array.from(
+      atob(logoPngDataUrl.slice(logoPngDataUrl.indexOf(',') + 1)),
+      (character) => character.charCodeAt(0)
+    );
+    expect([...logoBytes.slice(0, 8)]).toEqual([137, 80, 78, 71, 13, 10, 26, 10]);
+    expect(logoBytes[25]).toBe(6);
+
+    const result = await generateServiceReport(makeSampleService());
+    expect(await result.blob.text()).toContain('/SMask');
   });
 });
