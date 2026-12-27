@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { Camera, ImagePlus, Trash2, X } from 'lucide-react';
 import { PHOTO_STAGE_LABELS, PHOTO_STAGES } from '../constants/checklist';
+import { IncludeInDocumentToggle } from './IncludeInDocumentToggle';
 import { deleteServicePhoto, saveServicePhoto, updatePhotoMeta } from '../db/photosRepo';
 import { compressImageToBlob } from '../services/imageUtils';
 import { isNativePlatform, pickPhotoNative } from '../services/platform';
@@ -103,6 +104,11 @@ export function PhotosSection({
 
   const handleCaptionBlur = async (photoId: string, caption: string) => {
     await updatePhotoMeta(photoId, { caption });
+    onPhotosChanged();
+  };
+
+  const handleInclusionChange = async (photoId: string, includedInDocument: boolean) => {
+    await updatePhotoMeta(photoId, { includedInDocument });
     onPhotosChanged();
   };
 
@@ -240,6 +246,21 @@ export function PhotosSection({
                           placeholder="Descripción breve (opcional)"
                           className="w-full min-h-10 rounded border border-neutral-300 bg-[#F9F9F9] px-2.5 text-sm text-[#262626] focus:border-[#FF8C00] focus:bg-white focus:outline-none"
                         />
+                        {!disabled && (
+                          <IncludeInDocumentToggle
+                            compact
+                            included={photo.includedInDocument ?? true}
+                            label={`Incluir fotografía ${photo.caption || photo.id} en el informe`}
+                            onChange={(included) =>
+                              void handleInclusionChange(photo.id, included)
+                            }
+                          />
+                        )}
+                        {!disabled && photo.includedInDocument === false && (
+                          <p className="text-[10px] font-medium text-neutral-500">
+                            Excluida del informe; la fotografía y su descripción se conservan.
+                          </p>
+                        )}
                         {!disabled && (
                           <div className="flex items-center justify-between gap-2">
                             <select

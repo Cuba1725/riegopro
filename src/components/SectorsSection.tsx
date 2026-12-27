@@ -1,6 +1,8 @@
 import { useState } from 'react';
 import { ChevronDown, ChevronRight, Plus, Trash2 } from 'lucide-react';
-import { createEmptySector } from '../constants/checklist';
+import { computeChecklistSummary, createEmptySector } from '../constants/checklist';
+import { ChecklistStatusSummary } from './ChecklistStatusSummary';
+import { IncludeInDocumentToggle } from './IncludeInDocumentToggle';
 import type { SectorCheck } from '../types/domain';
 import { ConfirmDialog } from './ConfirmDialog';
 import { StatusSelector } from './StatusSelector';
@@ -78,6 +80,13 @@ export function SectorsSection({
 
       {isOpen && (
         <div className="p-3 space-y-3">
+          {sectors.length > 0 && (
+            <ChecklistStatusSummary
+              compact
+              counts={computeChecklistSummary([], sectors)}
+              label="Estados técnicos de los sectores"
+            />
+          )}
           {sectors.length === 0 ? (
             <div className="rounded border border-dashed border-neutral-300 bg-[#F4F4F4] p-4 text-center text-sm text-neutral-600">
               No hay sectores cargados todavía. Agrega cada sector del sistema para registrar
@@ -113,6 +122,22 @@ export function SectorsSection({
                   )}
                 </div>
 
+                {!disabled && (
+                  <IncludeInDocumentToggle
+                    compact
+                    included={sector.includedInDocument ?? true}
+                    label={`Incluir ${sector.nameOrNumber} en el informe`}
+                    onChange={(includedInDocument) =>
+                      updateSector(sector.id, { includedInDocument })
+                    }
+                  />
+                )}
+                {!disabled && sector.includedInDocument === false && (
+                  <p className="text-[10px] font-medium text-neutral-500">
+                    Excluido del informe; estados y mediciones se conservan.
+                  </p>
+                )}
+
                 <div className="space-y-1.5">
                   <label className="block text-xs font-bold uppercase tracking-wide text-neutral-600">
                     Activación
@@ -120,6 +145,7 @@ export function SectorsSection({
                   <StatusSelector
                     compact
                     disabled={disabled}
+                    label={`Estado de activación de ${sector.nameOrNumber}`}
                     value={sector.activation}
                     onChange={(next) => updateSector(sector.id, { activation: next })}
                   />
@@ -132,6 +158,7 @@ export function SectorsSection({
                   <StatusSelector
                     compact
                     disabled={disabled}
+                    label={`Estado de funcionamiento de ${sector.nameOrNumber}`}
                     value={sector.operation}
                     onChange={(next) => updateSector(sector.id, { operation: next })}
                   />
@@ -173,6 +200,7 @@ export function SectorsSection({
                   <StatusSelector
                     compact
                     disabled={disabled}
+                    label={`Estado de uniformidad de ${sector.nameOrNumber}`}
                     value={sector.uniformity}
                     onChange={(next) => updateSector(sector.id, { uniformity: next })}
                   />

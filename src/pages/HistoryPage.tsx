@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { useLiveQuery } from 'dexie-react-hooks';
 import { ChevronRight, FileText, Search, Trash2 } from 'lucide-react';
 import { ConfirmDialog } from '../components/ConfirmDialog';
+import { ChecklistStatusSummary } from '../components/ChecklistStatusSummary';
 import { PdfPreviewModal } from '../components/PdfPreviewModal';
 import {
   WORK_TYPE_LABELS,
@@ -11,6 +12,7 @@ import {
 import { db } from '../db/database';
 import { listPhotosByService } from '../db/photosRepo';
 import { deleteService } from '../db/servicesRepo';
+import { selectIncludedReportContent } from '../services/documentInclusion';
 import { generateServiceReport, type GeneratedPdf } from '../pdf/generateServiceReport';
 import type { ServiceLifecycle, ServiceRecord } from '../types/domain';
 
@@ -50,7 +52,8 @@ export function HistoryPage({ onOpenService }: HistoryPageProps) {
 
   const handleQuickPdf = async (service: ServiceRecord) => {
     const photos = await listPhotosByService(service.id);
-    const pdf = await generateServiceReport(service, photos);
+    const includedContent = selectIncludedReportContent(service, photos);
+    const pdf = await generateServiceReport(includedContent.service, includedContent.photos);
     setPdfTitle(`Informe Técnico ${service.code}`);
     setPdfShareText(`RiegoPro - Informe técnico ${service.code} (${service.clientName || 'Cliente'})`);
     setPdfPreview(pdf);
@@ -164,6 +167,10 @@ export function HistoryPage({ onOpenService }: HistoryPageProps) {
                   </div>
                   <ChevronRight className="w-5 h-5 text-neutral-400 shrink-0" />
                 </button>
+
+                <div className="border-t border-neutral-200 px-3 py-2">
+                  <ChecklistStatusSummary compact counts={summary} />
+                </div>
 
                 <div className="border-t border-neutral-200 bg-[#FAFAFA] px-3 py-2 flex items-center justify-between gap-2">
                   <button

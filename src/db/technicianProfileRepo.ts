@@ -1,0 +1,94 @@
+import { db } from './database';
+import type { TechnicianProfile, TechnicianSocialNetwork } from '../types/domain';
+
+export const TECHNICIAN_PROFILE_SETTING_KEY = 'technician_profile';
+
+export function createEmptyTechnicianProfile(): TechnicianProfile {
+  return {
+    firstName: '',
+    lastName: '',
+    phone: '',
+    whatsapp: '',
+    instagram: '',
+    otherSocialNetworks: [],
+    email: '',
+    website: '',
+    specialty: '',
+  };
+}
+
+/** Valida la forma almacenada; propiedades desconocidas se ignoran al normalizar. */
+export function isTechnicianProfile(value: unknown): value is TechnicianProfile {
+  if (typeof value !== 'object' || value === null || Array.isArray(value)) return false;
+  const candidate = value as Record<string, unknown>;
+  const textFields = [
+    'firstName', 'lastName', 'phone', 'whatsapp', 'instagram', 'email', 'website', 'specialty',
+  ];
+  return textFields.every((field) => typeof candidate[field] === 'string') &&
+    Array.isArray(candidate.otherSocialNetworks) &&
+    candidate.otherSocialNetworks.every((network: unknown) => {
+      if (typeof network !== 'object' || network === null || Array.isArray(network)) return false;
+      const item = network as Record<string, unknown>;
+      return typeof item.name === 'string' && typeof item.value === 'string';
+    });
+}
+
+function normalizeProfile(profile: TechnicianProfile): TechnicianProfile {
+  const text = (value: string) => value.trim();
+  return {
+    firstName: text(profile.firstName),
+    lastName: text(profile.lastName),
+    phone: text(profile.phone),
+    whatsapp: text(profile.whatsapp),
+    instagram: text(profile.instagram),
+    otherSocialNetworks: profile.otherSocialNetworks
+      .map((network: TechnicianSocialNetwork) => ({ name: text(network.name), value: text(network.value) }))
+      .filter((network) => network.name || network.value),
+    email: text(profile.email),
+    website: text(profile.website),
+    specialty: text(profile.specialty),
+  };
+}
+
+/** Devuelve un perfil vacío si aún no fue configurado o su contenido no es válido. */
+export async function getTechnicianProfile(): Promise<TechnicianProfile> {
+  const setting = await db.settings.get(TECHNICIAN_PROFILE_SETTING_KEY);
+  if (!setting) return createEmptyTechnicianProfile();
+
+  try {
+    const parsed: unknown = JSON.parse(setting.value);
+    return isTechnicianProfile(parsed)
+      ? normalizeProfile(parsed)
+      : createEmptyTechnicianProfile();
+  } catch {
+    return createEmptyTechnicianProfile();
+  }
+}
+
+/** Guarda una versión normalizada del perfil bajo una clave estable de settings. */
+export async function saveTechnicianProfile(
+  profile: TechnicianProfile
+): Promise<TechnicianProfile> {
+  if (!isTechnicianProfile(profile)) {
+    throw new Error('El perfil del técnico tiene un formato inválido.');
+  }
+  const normalized = normalizeProfile(profile);
+  await db.settings.put({
+    key: TECHNICIAN_PROFILE_SETTING_KEY,
+    value: JSON.stringify(normalized),
+  });
+  return normalized;
+}
+
+/** Interpreta el setting dentro de una transacción que ya incluye settings. */
+export function parseTechnicianProfileSetting(value: string | undefined): TechnicianProfile {
+  if (value === undefined) return createEmptyTechnicianProfile();
+  try {
+    const parsed: unknown = JSON.parse(value);
+    return isTechnicianProfile(parsed)
+      ? normalizeProfile(parsed)
+      : createEmptyTechnicianProfile();
+  } catch {
+    return createEmptyTechnicianProfile();
+  }
+}

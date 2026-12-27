@@ -9,15 +9,18 @@ import {
   Trash2,
 } from 'lucide-react';
 import { ConfirmDialog } from '../components/ConfirmDialog';
+import { ChecklistStatusSummary } from '../components/ChecklistStatusSummary';
 import { PdfPreviewModal } from '../components/PdfPreviewModal';
 import { PhotosSection } from '../components/PhotosSection';
 import { StatusBadge } from '../components/StatusSelector';
 import {
   WORK_TYPE_LABELS,
+  computeCategoryStats,
   computeChecklistSummary,
   formatDisplayDate,
 } from '../constants/checklist';
 import { listPhotosByService } from '../db/photosRepo';
+import { selectIncludedReportContent } from '../services/documentInclusion';
 import {
   deleteService,
   duplicateServiceAsDraft,
@@ -67,7 +70,8 @@ export function ServiceDetailPage({
     setGeneratingPdf(true);
     try {
       const latestPhotos = await listPhotosByService(service.id);
-      const generated = await generateServiceReport(service, latestPhotos);
+      const includedContent = selectIncludedReportContent(service, latestPhotos);
+      const generated = await generateServiceReport(includedContent.service, includedContent.photos);
       setPdfPreview(generated);
     } finally {
       setGeneratingPdf(false);
@@ -215,25 +219,11 @@ export function ServiceDetailPage({
         </section>
 
         {/* Métricas */}
-        <section className="grid grid-cols-4 gap-2 text-center">
-          <div className="bg-white border border-neutral-300 rounded p-2 border-t-4 border-t-emerald-700">
-            <p className="font-display font-bold text-2xl tabular-nums">{summary.correct}</p>
-            <p className="text-[10px] font-bold uppercase text-neutral-600">Correcto</p>
-          </div>
-          <div className="bg-white border border-neutral-300 rounded p-2 border-t-4 border-t-[#FF8C00]">
-            <p className="font-display font-bold text-2xl tabular-nums">
-              {summary.needsAdjustment}
-            </p>
-            <p className="text-[10px] font-bold uppercase text-neutral-600">Ajuste</p>
-          </div>
-          <div className="bg-white border border-neutral-300 rounded p-2 border-t-4 border-t-red-700">
-            <p className="font-display font-bold text-2xl tabular-nums">{summary.needsRepair}</p>
-            <p className="text-[10px] font-bold uppercase text-neutral-600">Reparación</p>
-          </div>
-          <div className="bg-white border border-neutral-300 rounded p-2 border-t-4 border-t-neutral-500">
-            <p className="font-display font-bold text-2xl tabular-nums">{summary.notReviewed}</p>
-            <p className="text-[10px] font-bold uppercase text-neutral-600">Sin rev.</p>
-          </div>
+        <section className="space-y-2" aria-label="Resumen del checklist">
+          <ChecklistStatusSummary counts={summary} />
+          <p className="text-right text-xs font-bold text-neutral-600 tabular-nums">
+            Progreso revisado: {summary.reviewed}/{summary.total} · {summary.percentReviewed}%
+          </p>
         </section>
 
         {/* Checklist resumen */}
@@ -242,29 +232,37 @@ export function ServiceDetailPage({
             <h2 className="font-display font-bold text-lg uppercase">Checklist técnico</h2>
           </div>
           <div className="divide-y divide-neutral-200">
-            {service.checklist.map((cat) => (
-              <div key={cat.key} className="p-3 space-y-2">
-                <p className="font-display font-bold text-base uppercase text-[#262626]">
-                  {cat.key}. {cat.title}
-                </p>
-                <div className="space-y-1.5">
-                  {cat.items.map((item) => (
-                    <div key={item.id} className="text-xs space-y-0.5">
-                      <div className="flex items-center justify-between gap-2">
-                        <span className="text-[#262626]">
-                          <strong className="text-neutral-500 mr-1">{item.id}</strong>
-                          {item.label}
-                        </span>
-                        <StatusBadge status={item.status} />
+            {service.checklist.map((cat) => {
+              const categoryStats = computeCategoryStats(cat);
+              return (
+                <div key={cat.key} className="p-3 space-y-2">
+                  <p className="font-display font-bold text-base uppercase text-[#262626]">
+                    {cat.key}. {cat.title} · {categoryStats.reviewed}/{categoryStats.total}
+                  </p>
+                  <ChecklistStatusSummary
+                    compact
+                    counts={categoryStats}
+                    label={`Estados técnicos de ${cat.title}`}
+                  />
+                  <div className="space-y-1.5">
+                    {cat.items.map((item) => (
+                      <div key={item.id} className="text-xs space-y-0.5">
+                        <div className="flex items-center justify-between gap-2">
+                          <span className="text-[#262626]">
+                            <strong className="text-neutral-500 mr-1">{item.id}</strong>
+                            {item.label}
+                          </span>
+                          <StatusBadge status={item.status} />
+                        </div>
+                        {item.observation && (
+                          <p className="text-neutral-600 italic pl-4">{item.observation}</p>
+                        )}
                       </div>
-                      {item.observation && (
-                        <p className="text-neutral-600 italic pl-4">{item.observation}</p>
-                      )}
-                    </div>
-                  ))}
+                    ))}
+                  </div>
                 </div>
-              </div>
-            ))}
+              );
+            })}
 
             {service.sectors.length > 0 && (
               <div className="p-3 space-y-2">

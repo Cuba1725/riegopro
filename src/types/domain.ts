@@ -10,10 +10,14 @@ export type CheckStatus =
   | 'correcto'
   | 'requiere_ajuste'
   | 'requiere_reparacion'
+  | 'corregido'
   | 'no_revisado'
   | 'no_aplica';
 
 export type ServiceLifecycle = 'borrador' | 'finalizado';
+
+/** Modalidad documental del servicio. Los registros históricos sin este campo son mantenimiento. */
+export type DocumentMode = 'mantenimiento' | 'presupuesto';
 
 export type PhotoStage = 'antes' | 'durante' | 'despues';
 
@@ -45,6 +49,8 @@ export interface ChecklistItemState {
   label: string;
   status: CheckStatus;
   observation: string;
+  /** Ausente equivale a incluido; se conserva el contenido aunque sea false. */
+  includedInDocument?: boolean;
 }
 
 export interface ChecklistCategoryState {
@@ -62,6 +68,8 @@ export interface SectorCheck {
   flow: string;
   uniformity: CheckStatus;
   observations: string;
+  /** Ausente equivale a incluido; se conserva el contenido aunque sea false. */
+  includedInDocument?: boolean;
 }
 
 export interface MaterialItem {
@@ -70,7 +78,18 @@ export interface MaterialItem {
   quantity: string;
   unit: string;
   observation?: string;
+  /** Precio opcional del material utilizado, expresado en centavos de ARS. */
+  unitPriceMinor?: number;
+  /** Ausente equivale a incluido; se conserva el contenido aunque sea false. */
+  includedInDocument?: boolean;
 }
+
+export type ServiceDiagnosisSection =
+  | 'general'
+  | 'problemsDetected'
+  | 'repairsPerformed'
+  | 'pendingWork'
+  | 'recommendations';
 
 export interface ServiceDiagnosis {
   general: string;
@@ -78,12 +97,54 @@ export interface ServiceDiagnosis {
   repairsPerformed: string;
   pendingWork: string;
   recommendations: string;
+  /** Inclusión documental opcional por bloque; los valores ausentes equivalen a true. */
+  includedSections?: Partial<Record<ServiceDiagnosisSection, boolean>>;
+}
+
+export type EstimateItemKind = 'trabajo' | 'material';
+
+export interface EstimateItem {
+  id: string;
+  kind: EstimateItemKind;
+  description: string;
+  /** Se conserva como texto para permitir edición decimal; se validará al calcular. */
+  quantity: string;
+  unit: string;
+  /** Precio unitario en centavos de ARS. */
+  unitPriceMinor: number;
+  /** Ausente equivale a incluido; se conserva el concepto aunque sea false. */
+  includedInDocument?: boolean;
+}
+
+export interface EstimateLabor {
+  description: string;
+  /** Importe total de mano de obra en centavos de ARS. */
+  amountMinor: number;
+  /** Ausente equivale a incluido. */
+  includedInDocument?: boolean;
+}
+
+export type EstimateDiscount =
+  | { kind: 'importe'; amountMinor: number }
+  /** Porcentaje expresado en puntos básicos: 10000 equivale a 100 %. */
+  | { kind: 'porcentaje'; percentBasisPoints: number };
+
+/** Datos independientes del registro de materiales utilizados en mantenimiento. */
+export interface WorkEstimate {
+  currency: 'ARS';
+  items: EstimateItem[];
+  labor: EstimateLabor;
+  discount?: EstimateDiscount;
+  validityDays?: number;
+  paymentTerms: string;
 }
 
 export interface ServiceRecord {
   id: string;
   code: string;
   status: ServiceLifecycle;
+  /** Ausente en servicios históricos; resolver con resolveDocumentMode(). */
+  documentMode?: DocumentMode;
   clientId: string;
   propertyId?: string;
   propertyLabel?: string;
@@ -93,11 +154,15 @@ export interface ServiceRecord {
   locality: string;
   date: string; // YYYY-MM-DD
   technician: string;
+  /** Copia del perfil usado al finalizar; ausente en documentos históricos. */
+  technicianSnapshot?: TechnicianProfile;
   workType: WorkType;
   checklist: ChecklistCategoryState[];
   sectors: SectorCheck[];
   diagnosis: ServiceDiagnosis;
   materials: MaterialItem[];
+  /** Conceptos presupuestados independientes de materials. */
+  estimate?: WorkEstimate;
   createdAt: string;
   updatedAt: string;
   finalizedAt?: string;
@@ -113,6 +178,8 @@ export interface ServicePhoto {
   width: number;
   height: number;
   createdAt: string;
+  /** Ausente equivale a incluido; la foto permanece almacenada aunque sea false. */
+  includedInDocument?: boolean;
 }
 
 export interface AppSetting {
@@ -120,14 +187,36 @@ export interface AppSetting {
   value: string;
 }
 
-export interface ChecklistSummary {
-  total: number;
-  reviewed: number;
+/** Perfil local configurable del técnico. Las redes adicionales se guardan como pares editables. */
+export interface TechnicianSocialNetwork {
+  name: string;
+  value: string;
+}
+
+export interface TechnicianProfile {
+  firstName: string;
+  lastName: string;
+  phone: string;
+  whatsapp: string;
+  instagram: string;
+  otherSocialNetworks: TechnicianSocialNetwork[];
+  email: string;
+  website: string;
+  specialty: string;
+}
+
+export interface ChecklistStatusCounts {
   correct: number;
   needsAdjustment: number;
   needsRepair: number;
-  notApplicable: number;
+  corrected: number;
   notReviewed: number;
+  notApplicable: number;
+}
+
+export interface ChecklistSummary extends ChecklistStatusCounts {
+  total: number;
+  reviewed: number;
   percentReviewed: number;
 }
 

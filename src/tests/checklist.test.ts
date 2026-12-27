@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import {
   DEFAULT_TECHNICIAN,
+  computeCategoryStats,
   computeChecklistSummary,
   createEmptySector,
   createInitialChecklist,
@@ -45,11 +46,52 @@ describe('Checklist técnico RiegoPro', () => {
     const summary = computeChecklistSummary(checklist, [sector]);
     expect(summary.total).toBe(43); // 40 fijos + 3 estados del sector
     expect(summary.correct).toBe(2);
+    expect(summary.corrected).toBe(0);
     expect(summary.needsAdjustment).toBe(1);
     expect(summary.needsRepair).toBe(1);
     expect(summary.notApplicable).toBe(1);
     expect(summary.notReviewed).toBe(38);
     expect(summary.reviewed).toBe(5);
+  });
+
+  it('cuenta Corregido como revisado y lo mantiene separado de Correcto', () => {
+    const checklist = createInitialChecklist();
+    checklist[0].items[0].status = 'correcto';
+    checklist[0].items[1].status = 'corregido';
+
+    const summary = computeChecklistSummary(checklist, []);
+    expect(summary.correct).toBe(1);
+    expect(summary.corrected).toBe(1);
+    expect(summary.reviewed).toBe(2);
+    expect(summary.notReviewed).toBe(summary.total - 2);
+    expect(summary.percentReviewed).toBe(5);
+  });
+
+  it('incluye Corregido en el resumen de categoría sin contarlo como advertencia pendiente', () => {
+    const checklist = createInitialChecklist();
+    checklist[0].items[0].status = 'requiere_reparacion';
+    checklist[0].items[1].status = 'corregido';
+
+    const stats = computeCategoryStats(checklist[0]);
+    expect(stats.reviewed).toBe(2);
+    expect(stats.needsRepair).toBe(1);
+    expect(stats.corrected).toBe(1);
+    expect(stats.warnings).toBe(1);
+  });
+
+  it('incluye los estados de sectores en sus contadores técnicos sin alterar los campos del sector', () => {
+    const sector = createEmptySector(1);
+    sector.activation = 'corregido';
+    sector.operation = 'requiere_ajuste';
+    sector.uniformity = 'no_aplica';
+
+    const summary = computeChecklistSummary([], [sector]);
+    expect(summary.corrected).toBe(1);
+    expect(summary.needsAdjustment).toBe(1);
+    expect(summary.notApplicable).toBe(1);
+    expect(summary.reviewed).toBe(3);
+    expect(sector.pressure).toBe('');
+    expect(sector.flow).toBe('');
   });
 
   it('define Daniel Medina como técnico por defecto', () => {

@@ -1,4 +1,5 @@
 import { db } from './database';
+import { DEFAULT_DOCUMENT_INCLUSION } from '../constants/document';
 import type { PhotoStage, ServicePhoto } from '../types/domain';
 
 export interface SavePhotoInput {
@@ -9,6 +10,7 @@ export interface SavePhotoInput {
   blob: Blob;
   width: number;
   height: number;
+  includedInDocument?: boolean;
 }
 
 export async function saveServicePhoto(input: SavePhotoInput): Promise<ServicePhoto> {
@@ -22,6 +24,7 @@ export async function saveServicePhoto(input: SavePhotoInput): Promise<ServicePh
     width: input.width,
     height: input.height,
     createdAt: new Date().toISOString(),
+    includedInDocument: input.includedInDocument ?? DEFAULT_DOCUMENT_INCLUSION,
   };
   await db.photos.add(photo);
   return photo;
@@ -29,7 +32,7 @@ export async function saveServicePhoto(input: SavePhotoInput): Promise<ServicePh
 
 export async function updatePhotoMeta(
   id: string,
-  patch: { stage?: PhotoStage; caption?: string }
+  patch: { stage?: PhotoStage; caption?: string; includedInDocument?: boolean }
 ): Promise<void> {
   const existing = await db.photos.get(id);
   if (!existing) return;
@@ -37,6 +40,7 @@ export async function updatePhotoMeta(
     ...existing,
     stage: patch.stage ?? existing.stage,
     caption: patch.caption !== undefined ? patch.caption.trim() || undefined : existing.caption,
+    includedInDocument: patch.includedInDocument ?? existing.includedInDocument,
   });
 }
 

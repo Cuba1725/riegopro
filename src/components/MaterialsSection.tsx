@@ -1,8 +1,9 @@
 import { useState } from 'react';
 import { Package, Plus, Trash2 } from 'lucide-react';
-import { MATERIAL_UNITS } from '../constants/checklist';
+import { MATERIAL_UNITS, createEmptyMaterialItem } from '../constants/checklist';
 import type { MaterialItem } from '../types/domain';
 import { ConfirmDialog } from './ConfirmDialog';
+import { IncludeInDocumentToggle } from './IncludeInDocumentToggle';
 
 interface MaterialsSectionProps {
   materials: MaterialItem[];
@@ -18,13 +19,7 @@ export function MaterialsSection({
   const [deleteId, setDeleteId] = useState<string | null>(null);
 
   const addMaterial = () => {
-    const next: MaterialItem = {
-      id: crypto.randomUUID(),
-      description: '',
-      quantity: '1',
-      unit: 'u',
-      observation: '',
-    };
+    const next: MaterialItem = createEmptyMaterialItem();
     onChange([...materials, next]);
   };
 
@@ -68,6 +63,20 @@ export function MaterialsSection({
                 </button>
               )}
             </div>
+
+            {!disabled && (
+              <IncludeInDocumentToggle
+                compact
+                included={item.includedInDocument ?? true}
+                label={`Incluir material ${idx + 1} en el informe`}
+                onChange={(includedInDocument) => updateMaterial(item.id, { includedInDocument })}
+              />
+            )}
+            {!disabled && item.includedInDocument === false && (
+              <p className="text-[10px] font-medium text-neutral-500">
+                Excluido del informe; descripción, cantidad y unidad se conservan.
+              </p>
+            )}
 
             <div>
               <label className="block text-xs font-bold uppercase tracking-wide text-neutral-600 mb-1">

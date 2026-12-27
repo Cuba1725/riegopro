@@ -5,7 +5,9 @@ import {
   createInitialChecklist,
   todayIsoDate,
 } from '../constants/checklist';
-import type { Client, Property, ServiceRecord, WorkType } from '../types/domain';
+import type { Client, DocumentMode, Property, ServiceRecord, WorkType } from '../types/domain';
+import { DEFAULT_DOCUMENT_INCLUSION } from '../constants/document';
+import { parseTechnicianProfileSetting, TECHNICIAN_PROFILE_SETTING_KEY } from './technicianProfileRepo';
 
 async function generateServiceCode(dateIso: string): Promise<string> {
   const year = dateIso.slice(0, 4) || String(new Date().getFullYear());
@@ -26,6 +28,7 @@ export interface CreateServiceOptions {
   client?: Client;
   property?: Property;
   workType?: WorkType;
+  documentMode?: DocumentMode;
 }
 
 export async function createServiceDraft(
@@ -39,6 +42,7 @@ export async function createServiceDraft(
     id: crypto.randomUUID(),
     code,
     status: 'borrador',
+    documentMode: options.documentMode ?? 'mantenimiento',
     clientId: options.client?.id ?? '',
     propertyId: options.property?.id,
     propertyLabel: options.property?.label,
@@ -75,15 +79,20 @@ export async function finalizeService(service: ServiceRecord): Promise<ServiceRe
   if (!service.clientId || !service.clientName.trim()) {
     throw new Error('Debes seleccionar o registrar un cliente antes de finalizar el servicio.');
   }
-  const now = new Date().toISOString();
-  const finalized: ServiceRecord = {
-    ...service,
-    status: 'finalizado',
-    technician: DEFAULT_TECHNICIAN,
-    updatedAt: now,
-    finalizedAt: service.finalizedAt ?? now,
-  };
-  await db.services.put(finalized);
+  const finalized = await db.transaction('rw', db.services, db.settings, async () => {
+    const profileSetting = await db.settings.get(TECHNICIAN_PROFILE_SETTING_KEY);
+    const now = new Date().toISOString();
+    const next: ServiceRecord = {
+      ...service,
+      status: 'finalizado',
+      // Preserve the legacy field; new profile data lives only in the historical snapshot.
+      technicianSnapshot: parseTechnicianProfileSetting(profileSetting?.value),
+      updatedAt: now,
+      finalizedAt: now,
+    };
+    await db.services.put(next);
+    return next;
+  });
   return finalized;
 }
 
@@ -110,8 +119,9 @@ export async function duplicateServiceAsDraft(sourceId: string): Promise<Service
   const date = todayIsoDate();
   const code = await generateServiceCode(date);
 
+  const { technicianSnapshot: _previousTechnicianSnapshot, ...sourceWithoutTechnicianSnapshot } = source;
   const duplicate: ServiceRecord = {
-    ...source,
+    ...sourceWithoutTechnicianSnapshot,
     id: crypto.randomUUID(),
     code,
     status: 'borrador',
@@ -128,9 +138,23 @@ export async function duplicateServiceAsDraft(sourceId: string): Promise<Service
       flow: '',
       uniformity: 'no_revisado',
       observations: '',
+      includedInDocument: DEFAULT_DOCUMENT_INCLUSION,
     })),
     diagnosis: createEmptyDiagnosis(),
     materials: [],
+    estimate: source.estimate
+      ? {
+          ...source.estimate,
+          items: source.estimate.items.map((item) => ({
+            ...item,
+            includedInDocument: DEFAULT_DOCUMENT_INCLUSION,
+          })),
+          labor: {
+            ...source.estimate.labor,
+            includedInDocument: DEFAULT_DOCUMENT_INCLUSION,
+          },
+        }
+      : undefined,
     createdAt: now,
     updatedAt: now,
     finalizedAt: undefined,

@@ -1,6 +1,8 @@
 import { useState } from 'react';
 import { AlertCircle, ChevronDown, ChevronRight, MessageSquarePlus } from 'lucide-react';
 import { computeCategoryStats } from '../constants/checklist';
+import { ChecklistStatusSummary } from './ChecklistStatusSummary';
+import { IncludeInDocumentToggle } from './IncludeInDocumentToggle';
 import type { CheckStatus, ChecklistCategoryKey, ChecklistCategoryState, SectorCheck } from '../types/domain';
 import { StatusSelector } from './StatusSelector';
 import { SectorsSection } from './SectorsSection';
@@ -15,6 +17,7 @@ interface ChecklistSectionProps {
     itemId: string,
     observation: string
   ) => void;
+  onUpdateItemInclusion: (categoryKey: ChecklistCategoryKey, itemId: string, included: boolean) => void;
   onChangeSectors: (next: SectorCheck[]) => void;
 }
 
@@ -24,6 +27,7 @@ export function ChecklistSection({
   disabled = false,
   onUpdateItemStatus,
   onUpdateItemObservation,
+  onUpdateItemInclusion,
   onChangeSectors,
 }: ChecklistSectionProps) {
   const [openKey, setOpenKey] = useState<string>('A');
@@ -92,6 +96,11 @@ export function ChecklistSection({
 
         {isOpen && (
           <div className="divide-y divide-neutral-200 p-3 space-y-3">
+            <ChecklistStatusSummary
+              compact
+              counts={stats}
+              label={`Estados técnicos de ${category.title}`}
+            />
             {category.items.map((item) => {
               const showObs = Boolean(expandedObs[item.id] || item.observation.trim());
               return (
@@ -123,9 +132,35 @@ export function ChecklistSection({
 
                   <StatusSelector
                     value={item.status}
+                    label={`Estado técnico de ${item.label}`}
                     disabled={disabled}
-                    onChange={(next) => onUpdateItemStatus(category.key, item.id, next)}
+                    onChange={(next) => {
+                      if (
+                        next === 'requiere_ajuste' ||
+                        next === 'requiere_reparacion' ||
+                        next === 'corregido'
+                      ) {
+                        setExpandedObs((prev) => ({ ...prev, [item.id]: true }));
+                      }
+                      onUpdateItemStatus(category.key, item.id, next);
+                    }}
                   />
+
+                  {!disabled && (
+                    <IncludeInDocumentToggle
+                      compact
+                      included={item.includedInDocument ?? true}
+                      label={`Incluir ${item.label} en el informe`}
+                      onChange={(included) =>
+                        onUpdateItemInclusion(category.key, item.id, included)
+                      }
+                    />
+                  )}
+                  {!disabled && item.includedInDocument === false && (
+                    <p className="text-[10px] font-medium text-neutral-500">
+                      Excluido del informe; los datos técnicos se conservan.
+                    </p>
+                  )}
 
                   {showObs && (
                     <textarea

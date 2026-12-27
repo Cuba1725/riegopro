@@ -9,6 +9,7 @@ import {
   WifiOff,
 } from 'lucide-react';
 import { BrandLogo } from '../components/BrandLogo';
+import { ChecklistStatusSummary } from '../components/ChecklistStatusSummary';
 import {
   DEFAULT_TECHNICIAN,
   WORK_TYPE_LABELS,
@@ -42,6 +43,9 @@ export function HomePage({
   const drafts = list.filter((s) => s.status === 'borrador');
   const finalized = list.filter((s) => s.status === 'finalizado');
   const latestDraft = drafts[0] ?? null;
+  const latestDraftSummary = latestDraft
+    ? computeChecklistSummary(latestDraft.checklist, latestDraft.sectors)
+    : null;
   const recentServices = list.slice(0, 5);
 
   const currentMonth = new Date().toISOString().slice(0, 7);
@@ -109,11 +113,12 @@ export function HomePage({
                 {latestDraft.clientName || 'Sin cliente asignado'}
               </p>
               <p className="text-xs text-neutral-300 tabular-nums">
-                {latestDraft.code} ·{' '}
-                {computeChecklistSummary(latestDraft.checklist, latestDraft.sectors).reviewed}/
-                {computeChecklistSummary(latestDraft.checklist, latestDraft.sectors).total} ítems
-                revisados
+                {latestDraft.code} · {latestDraftSummary?.reviewed}/{latestDraftSummary?.total} ítems
+                revisados · {latestDraftSummary?.percentReviewed}%
               </p>
+              {latestDraftSummary && (
+                <ChecklistStatusSummary compact counts={latestDraftSummary} />
+              )}
             </div>
             <ChevronRight className="w-5 h-5 text-[#FF8C00] shrink-0" />
           </button>
@@ -245,6 +250,7 @@ export function HomePage({
                         {WORK_TYPE_LABELS[service.workType]} · {formatDisplayDate(service.date)} ·{' '}
                         {summary.reviewed}/{summary.total} ítems
                       </p>
+                      <ChecklistStatusSummary compact counts={summary} />
                     </div>
                     <ChevronRight className="w-5 h-5 text-neutral-400 shrink-0" />
                   </button>

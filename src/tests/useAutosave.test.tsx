@@ -8,10 +8,17 @@ const { saveServiceMock } = vi.hoisted(() => ({ saveServiceMock: vi.fn() }));
 vi.mock('../db/servicesRepo', () => ({ saveService: saveServiceMock }));
 
 const record = (clientName: string): ServiceRecord => ({
-  id: 'service-1', code: 'RP-1', status: 'borrador', clientId: '', clientName, phone: '', address: '', locality: '',
-  date: '2026-12-26', technician: 'Técnico', workType: 'diagnostico', checklist: [], sectors: [],
+  id: 'service-1', code: 'RP-1', status: 'borrador', documentMode: 'presupuesto', clientId: '', clientName, phone: '', address: '', locality: '',
+  date: '2026-12-26', technician: 'Técnico', workType: 'diagnostico', checklist: [{
+    key: 'A', title: 'Prueba', items: [{ id: 'A.1', label: 'Elemento', status: 'corregido', observation: '', includedInDocument: false }],
+  }], sectors: [],
   diagnosis: { general: '', problemsDetected: '', repairsPerformed: '', pendingWork: '', recommendations: '' },
-  materials: [], createdAt: '2026-12-26T00:00:00.000Z', updatedAt: '2026-12-26T00:00:00.000Z',
+  materials: [],
+  estimate: {
+    currency: 'ARS', items: [{ id: 'q-1', kind: 'trabajo', description: 'Propuesta', quantity: '1', unit: 'servicio', unitPriceMinor: 12500 }],
+    labor: { description: 'Mano de obra', amountMinor: 5000 }, paymentTerms: 'Contado',
+  },
+  createdAt: '2026-12-26T00:00:00.000Z', updatedAt: '2026-12-26T00:00:00.000Z',
 });
 
 let root: Root;
@@ -44,6 +51,22 @@ describe('useAutosave', () => {
     expect(saveServiceMock).toHaveBeenCalledTimes(1);
     expect(controls.saveStatus).toBe('saved');
     expect(controls.lastSavedAt).toBe('saved-time');
+  });
+
+  it('autoguarda modalidad, presupuesto y estados nuevos sin perder campos extendidos', async () => {
+    saveServiceMock.mockImplementation(async (saved) => saved);
+    await act(async () => root.render(<Harness />));
+    const extended = record('latest');
+    await act(async () => controls.scheduleSave(extended));
+    await act(async () => { await controls.flush(); });
+
+    expect(saveServiceMock).toHaveBeenCalledWith(expect.objectContaining({
+      documentMode: 'presupuesto',
+      estimate: expect.objectContaining({ items: expect.arrayContaining([
+        expect.objectContaining({ description: 'Propuesta', unitPriceMinor: 12500 }),
+      ]) }),
+      checklist: [expect.objectContaining({ items: [expect.objectContaining({ status: 'corregido', includedInDocument: false })] })],
+    }));
   });
 
   it('propaga el error y deja los cambios disponibles para reintentar', async () => {

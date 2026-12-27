@@ -16,7 +16,9 @@ import {
   UserPlus,
 } from 'lucide-react';
 import { ChecklistSection } from '../components/ChecklistSection';
+import { ChecklistStatusSummary } from '../components/ChecklistStatusSummary';
 import { ConfirmDialog } from '../components/ConfirmDialog';
+import { IncludeInDocumentToggle } from '../components/IncludeInDocumentToggle';
 import { MaterialsSection } from '../components/MaterialsSection';
 import { PdfPreviewModal } from '../components/PdfPreviewModal';
 import { PhotosSection } from '../components/PhotosSection';
@@ -32,6 +34,7 @@ import { db } from '../db/database';
 import { listPhotosByService } from '../db/photosRepo';
 import { deleteService, finalizeService, getService } from '../db/servicesRepo';
 import { useAutosave } from '../hooks/useAutosave';
+import { selectIncludedReportContent } from '../services/documentInclusion';
 import { applyClientSelection, applyPropertySelection, saveBeforeExit } from '../services/serviceEditorData';
 import { generateServiceReport, type GeneratedPdf } from '../pdf/generateServiceReport';
 import type {
@@ -42,6 +45,7 @@ import type {
   Property,
   SectorCheck,
   ServiceDiagnosis,
+  ServiceDiagnosisSection,
   ServiceEditorTab,
   ServiceRecord,
   WorkType,
@@ -229,6 +233,26 @@ export function ServiceEditorPage({
     }));
   };
 
+  const handleChecklistInclusion = (
+    categoryKey: ChecklistCategoryKey,
+    itemId: string,
+    includedInDocument: boolean
+  ) => {
+    patchService((prev) => ({
+      ...prev,
+      checklist: prev.checklist.map((cat) =>
+        cat.key !== categoryKey
+          ? cat
+          : {
+              ...cat,
+              items: cat.items.map((item) =>
+                item.id === itemId ? { ...item, includedInDocument } : item
+              ),
+            }
+      ),
+    }));
+  };
+
   const handleSectorsChange = (nextSectors: SectorCheck[]) => {
     patchService((prev) => ({ ...prev, sectors: nextSectors }));
   };
@@ -237,6 +261,19 @@ export function ServiceEditorPage({
     patchService((prev) => ({
       ...prev,
       diagnosis: { ...prev.diagnosis, [field]: value },
+    }));
+  };
+
+  const handleDiagnosisInclusion = (field: ServiceDiagnosisSection, included: boolean) => {
+    patchService((prev) => ({
+      ...prev,
+      diagnosis: {
+        ...prev.diagnosis,
+        includedSections: {
+          ...prev.diagnosis.includedSections,
+          [field]: included,
+        },
+      },
     }));
   };
 
@@ -252,7 +289,8 @@ export function ServiceEditorPage({
       await flush();
       const latestPhotos = await listPhotosByService(service.id);
       const latestService = (await getService(service.id)) ?? service;
-      const generated = await generateServiceReport(latestService, latestPhotos);
+      const includedContent = selectIncludedReportContent(latestService, latestPhotos);
+      const generated = await generateServiceReport(includedContent.service, includedContent.photos);
       setPdfPreview(generated);
     } catch (error) {
       setErrorMsg(error instanceof Error ? `No se pudo guardar o generar el PDF: ${error.message}. Reintenta la operación.` : 'No se pudo guardar o generar el PDF. Reintenta la operación.');
@@ -680,6 +718,7 @@ export function ServiceEditorPage({
               sectors={service.sectors}
               onUpdateItemStatus={handleChecklistStatus}
               onUpdateItemObservation={handleChecklistObservation}
+              onUpdateItemInclusion={handleChecklistInclusion}
               onChangeSectors={handleSectorsChange}
             />
             <button
@@ -724,10 +763,23 @@ export function ServiceEditorPage({
                 ],
               ] as const
             ).map(([field, label, placeholder]) => (
-              <div key={field}>
-                <label className="block text-xs font-bold uppercase tracking-wide text-neutral-600 mb-1.5">
-                  {label}
-                </label>
+              <div key={field} className="space-y-2">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <label className="block text-xs font-bold uppercase tracking-wide text-neutral-600">
+                    {label}
+                  </label>
+                  <IncludeInDocumentToggle
+                    compact
+                    included={service.diagnosis.includedSections?.[field] ?? true}
+                    label={`Incluir ${label.toLowerCase()} en el informe`}
+                    onChange={(included) => handleDiagnosisInclusion(field, included)}
+                  />
+                </div>
+                {service.diagnosis.includedSections?.[field] === false && (
+                  <p className="text-[10px] font-medium text-neutral-500">
+                    Excluido del informe; el texto se conserva.
+                  </p>
+                )}
                 <textarea
                   rows={3}
                   value={service.diagnosis[field]}
@@ -811,26 +863,7 @@ export function ServiceEditorPage({
                 </p>
               </div>
 
-              <div className="grid grid-cols-3 gap-2 pt-2">
-                <div className="rounded bg-emerald-50 border border-emerald-200 p-2 text-center">
-                  <p className="font-display font-bold text-2xl text-emerald-800 tabular-nums">
-                    {summary.correct}
-                  </p>
-                  <p className="text-[10px] font-bold uppercase text-emerald-800">Correctos</p>
-                </div>
-                <div className="rounded bg-[#FFF1DF] border border-[#FF8C00] p-2 text-center">
-                  <p className="font-display font-bold text-2xl text-[#262626] tabular-nums">
-                    {summary.needsAdjustment}
-                  </p>
-                  <p className="text-[10px] font-bold uppercase text-[#262626]">Ajuste</p>
-                </div>
-                <div className="rounded bg-red-50 border border-red-200 p-2 text-center">
-                  <p className="font-display font-bold text-2xl text-red-800 tabular-nums">
-                    {summary.needsRepair}
-                  </p>
-                  <p className="text-[10px] font-bold uppercase text-red-800">Reparación</p>
-                </div>
-              </div>
+              <ChecklistStatusSummary counts={summary} />
 
               <div className="flex items-center justify-between text-xs text-neutral-600 pt-1 tabular-nums">
                 <span>Sectores: {service.sectors.length}</span>

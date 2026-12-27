@@ -2,12 +2,15 @@ import type {
   CheckStatus,
   ChecklistCategoryKey,
   ChecklistCategoryState,
+  ChecklistStatusCounts,
   ChecklistSummary,
+  MaterialItem,
   PhotoStage,
   SectorCheck,
   ServiceDiagnosis,
   WorkType,
 } from '../types/domain';
+import { DEFAULT_DOCUMENT_INCLUSION } from './document';
 
 export const DEFAULT_TECHNICIAN = 'Daniel Medina';
 
@@ -67,6 +70,16 @@ export const CHECK_STATUS_LIST: ReadonlyArray<{
     borderClass: 'border-red-700',
     pdfFill: [185, 28, 28],
     pdfText: [255, 255, 255],
+  },
+  {
+    value: 'corregido',
+    label: 'Corregido',
+    shortLabel: 'Corregido',
+    bgClass: 'bg-[#262626]',
+    textClass: 'text-[#FF8C00]',
+    borderClass: 'border-[#262626]',
+    pdfFill: [38, 38, 38],
+    pdfText: [255, 140, 0],
   },
   {
     value: 'no_revisado',
@@ -222,6 +235,7 @@ export function createInitialChecklist(): ChecklistCategoryState[] {
       label,
       status: 'no_revisado',
       observation: '',
+      includedInDocument: DEFAULT_DOCUMENT_INCLUSION,
     })),
   }));
 }
@@ -236,6 +250,18 @@ export function createEmptySector(index: number): SectorCheck {
     flow: '',
     uniformity: 'no_revisado',
     observations: '',
+    includedInDocument: DEFAULT_DOCUMENT_INCLUSION,
+  };
+}
+
+export function createEmptyMaterialItem(): MaterialItem {
+  return {
+    id: crypto.randomUUID(),
+    description: '',
+    quantity: '1',
+    unit: 'u',
+    observation: '',
+    includedInDocument: DEFAULT_DOCUMENT_INCLUSION,
   };
 }
 
@@ -246,6 +272,13 @@ export function createEmptyDiagnosis(): ServiceDiagnosis {
     repairsPerformed: '',
     pendingWork: '',
     recommendations: '',
+    includedSections: {
+      general: DEFAULT_DOCUMENT_INCLUSION,
+      problemsDetected: DEFAULT_DOCUMENT_INCLUSION,
+      repairsPerformed: DEFAULT_DOCUMENT_INCLUSION,
+      pendingWork: DEFAULT_DOCUMENT_INCLUSION,
+      recommendations: DEFAULT_DOCUMENT_INCLUSION,
+    },
   };
 }
 
@@ -264,6 +297,7 @@ export function computeChecklistSummary(
   }
 
   let correct = 0;
+  let corrected = 0;
   let needsAdjustment = 0;
   let needsRepair = 0;
   let notApplicable = 0;
@@ -273,6 +307,9 @@ export function computeChecklistSummary(
     switch (status) {
       case 'correcto':
         correct += 1;
+        break;
+      case 'corregido':
+        corrected += 1;
         break;
       case 'requiere_ajuste':
         needsAdjustment += 1;
@@ -298,6 +335,7 @@ export function computeChecklistSummary(
     total,
     reviewed,
     correct,
+    corrected,
     needsAdjustment,
     needsRepair,
     notApplicable,
@@ -306,17 +344,37 @@ export function computeChecklistSummary(
   };
 }
 
-export function computeCategoryStats(category: ChecklistCategoryState) {
+export function computeCategoryStats(category: ChecklistCategoryState): ChecklistStatusCounts & {
+  total: number;
+  reviewed: number;
+  warnings: number;
+} {
   const total = category.items.length;
   let reviewed = 0;
   let warnings = 0;
+  const counts: ChecklistStatusCounts = {
+    correct: 0,
+    needsAdjustment: 0,
+    needsRepair: 0,
+    corrected: 0,
+    notReviewed: 0,
+    notApplicable: 0,
+  };
   for (const item of category.items) {
     if (item.status !== 'no_revisado') reviewed += 1;
     if (item.status === 'requiere_ajuste' || item.status === 'requiere_reparacion') {
       warnings += 1;
     }
+    switch (item.status) {
+      case 'correcto': counts.correct += 1; break;
+      case 'requiere_ajuste': counts.needsAdjustment += 1; break;
+      case 'requiere_reparacion': counts.needsRepair += 1; break;
+      case 'corregido': counts.corrected += 1; break;
+      case 'no_aplica': counts.notApplicable += 1; break;
+      case 'no_revisado': counts.notReviewed += 1; break;
+    }
   }
-  return { total, reviewed, warnings };
+  return { total, reviewed, warnings, ...counts };
 }
 
 export function todayIsoDate(): string {

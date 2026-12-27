@@ -13,6 +13,7 @@ import {
   formatDisplayDate,
 } from '../constants/checklist';
 import { blobToDataUrl } from '../services/imageUtils';
+import { selectIncludedReportContent } from '../services/documentInclusion';
 import type { CheckStatus, ServicePhoto, ServiceRecord } from '../types/domain';
 
 // Paleta oficial RiegoPro
@@ -173,21 +174,7 @@ function drawSectionHeading(
 function drawTextBlock(doc: jsPDF, y: number, heading: string, body: string): number {
   let cursorY = y;
   const trimmedBody = body.trim();
-  if (!trimmedBody) {
-    if (cursorY + 11 > FOOTER_SAFE_Y) {
-      doc.addPage();
-      cursorY = HEADER_CONTINUATION_Y;
-    }
-    doc.setTextColor(...BRAND_DARK);
-    doc.setFont('Roboto', 'bold');
-    doc.setFontSize(8);
-    doc.text(heading.toUpperCase(), MARGIN_X, cursorY + 3.5);
-    doc.setTextColor(...TEXT_MUTED);
-    doc.setFont('Roboto', 'normal');
-    doc.setFontSize(8.4);
-    doc.text('Sin observaciones registradas.', MARGIN_X, cursorY + 8.5);
-    return cursorY + 13;
-  }
+  if (!trimmedBody) return cursorY;
 
   doc.setFont('Roboto', 'normal');
   doc.setFontSize(9);
@@ -280,6 +267,9 @@ export async function generateServiceReport(
   service: ServiceRecord,
   photos: ServicePhoto[] = []
 ): Promise<GeneratedPdf> {
+  // Aplicar la política en el generador para cubrir todos los puntos de entrada al PDF.
+  ({ service, photos } = selectIncludedReportContent(service, photos));
+
   const doc = new jsPDF({
     orientation: 'portrait',
     unit: 'mm',
@@ -354,39 +344,45 @@ export async function generateServiceReport(
   });
   y = getLastTableY(doc, y) + 5;
 
-  // Resumen rápido del checklist (barra de métricas)
-  const summary = computeChecklistSummary(service.checklist, service.sectors);
-  const metricW = CONTENT_W / 5;
-  const metricItems: Array<{ label: string; value: number; color: [number, number, number] }> = [
-    { label: 'CORRECTOS', value: summary.correct, color: [21, 128, 61] },
-    { label: 'AJUSTE', value: summary.needsAdjustment, color: BRAND_ORANGE },
-    { label: 'REPARACIÓN', value: summary.needsRepair, color: [185, 28, 28] },
-    { label: 'NO REVISADOS', value: summary.notReviewed, color: [107, 114, 128] },
-    { label: 'NO APLICA', value: summary.notApplicable, color: [156, 163, 175] },
-  ];
+  // El resumen y las secciones técnicas solo aparecen cuando tienen contenido incluido.
+  const hasChecklist = service.checklist.length > 0;
+  const hasSectors = service.sectors.length > 0;
+  let sectionNumber = 0;
+  const nextSectionNumber = () => String(++sectionNumber).padStart(2, '0');
 
-  y = ensurePageSpace(doc, y, 32);
-  metricItems.forEach((m, i) => {
-    const mx = MARGIN_X + i * metricW;
-    doc.setFillColor(...WHITE);
-    doc.setDrawColor(...BORDER_GRAY);
-    doc.rect(mx, y, metricW, 13, 'FD');
-    doc.setFillColor(...m.color);
-    doc.rect(mx, y, metricW, 1.8, 'F');
-    doc.setTextColor(...BRAND_DARK);
-    doc.setFont('Roboto', 'bold');
-    doc.setFontSize(12);
-    doc.text(String(m.value), mx + metricW / 2, y + 7.5, { align: 'center' });
-    doc.setTextColor(...TEXT_MUTED);
-    doc.setFont('Roboto', 'bold');
-    doc.setFontSize(6);
-    doc.text(m.label, mx + metricW / 2, y + 11.2, { align: 'center' });
-  });
+  if (hasChecklist || hasSectors) {
+    const summary = computeChecklistSummary(service.checklist, service.sectors);
+    const metricW = CONTENT_W / 6;
+    const metricItems: Array<{ label: string; value: number; color: [number, number, number] }> = [
+      { label: 'CORRECTOS', value: summary.correct, color: [21, 128, 61] },
+      { label: 'AJUSTE', value: summary.needsAdjustment, color: BRAND_ORANGE },
+      { label: 'REPARACIÓN', value: summary.needsRepair, color: [185, 28, 28] },
+      { label: 'CORREGIDOS', value: summary.corrected, color: BRAND_DARK },
+      { label: 'NO REVISADOS', value: summary.notReviewed, color: [107, 114, 128] },
+      { label: 'NO APLICA', value: summary.notApplicable, color: [156, 163, 175] },
+    ];
 
-  y += 18;
+    y = ensurePageSpace(doc, y, 32);
+    metricItems.forEach((m, i) => {
+      const mx = MARGIN_X + i * metricW;
+      doc.setFillColor(...WHITE);
+      doc.setDrawColor(...BORDER_GRAY);
+      doc.rect(mx, y, metricW, 13, 'FD');
+      doc.setFillColor(...m.color);
+      doc.rect(mx, y, metricW, 1.8, 'F');
+      doc.setTextColor(...BRAND_DARK);
+      doc.setFont('Roboto', 'bold');
+      doc.setFontSize(12);
+      doc.text(String(m.value), mx + metricW / 2, y + 7.5, { align: 'center' });
+      doc.setTextColor(...TEXT_MUTED);
+      doc.setFont('Roboto', 'bold');
+      doc.setFontSize(5.6);
+      doc.text(m.label, mx + metricW / 2, y + 11.2, { align: 'center' });
+    });
+    y += 18;
 
-  // 7, 8, 9. Checklist técnico completo (A-D, E Sectores, F-H)
-  y = drawSectionHeading(doc, y, 'Checklist técnico de revisión', '01', 48);
+    y = drawSectionHeading(doc, y, 'Checklist técnico de revisión', nextSectionNumber(), 48);
+  }
 
   const categoriesBeforeE = service.checklist.filter((c) => ['A', 'B', 'C', 'D'].includes(c.key));
   const categoriesAfterE = service.checklist.filter((c) => ['F', 'G', 'H'].includes(c.key));
@@ -446,22 +442,11 @@ export async function generateServiceReport(
   }
 
   // Categoría E. Sectores dinámicos
-  if (y + 26 > FOOTER_SAFE_Y) {
-    doc.addPage();
-    y = HEADER_CONTINUATION_Y;
-  }
-
-  if (service.sectors.length === 0) {
-    autoTable(doc, {
-      startY: y,
-      margin: { left: MARGIN_X, right: MARGIN_X, top: HEADER_CONTINUATION_Y, bottom: 18 },
-      head: [['E. SECTORES']],
-      body: [['Sin sectores individuales registrados en esta intervención.']],
-      styles: { fontSize: 8.2, textColor: TEXT_MUTED, fontStyle: 'italic', cellPadding: 3 },
-      headStyles: { fillColor: BRAND_DARK, textColor: WHITE, font: 'Oswald', fontStyle: 'bold', fontSize: 8 },
-    });
-    y = getLastTableY(doc, y) + 4;
-  } else {
+  if (hasSectors) {
+    if (y + 26 > FOOTER_SAFE_Y) {
+      doc.addPage();
+      y = HEADER_CONTINUATION_Y;
+    }
     autoTable(doc, {
       startY: y,
       margin: { left: MARGIN_X, right: MARGIN_X, top: HEADER_CONTINUATION_Y, bottom: 18 },
@@ -525,23 +510,22 @@ export async function generateServiceReport(
     renderCategoryTable(cat);
   }
 
-  // 10 & 11. Diagnóstico general, problemas y reparaciones
-  y += 2;
-  y = drawSectionHeading(doc, y, 'Diagnóstico y reparaciones', '02', 58);
-  y = drawTextBlock(doc, y, 'Diagnóstico general', service.diagnosis.general);
-  y = drawTextBlock(doc, y, 'Problemas detectados', service.diagnosis.problemsDetected);
-  y = drawTextBlock(doc, y, 'Reparaciones realizadas', service.diagnosis.repairsPerformed);
+  // Diagnóstico: renderizar solo los bloques incluidos y con texto.
+  const diagnosisBlocks = [
+    ['Diagnóstico general', service.diagnosis.general],
+    ['Problemas detectados', service.diagnosis.problemsDetected],
+    ['Reparaciones realizadas', service.diagnosis.repairsPerformed],
+  ].filter(([, body]) => Boolean(body.trim())) as Array<[string, string]>;
+  if (diagnosisBlocks.length > 0) {
+    y += 2;
+    y = drawSectionHeading(doc, y, 'Diagnóstico y reparaciones', nextSectionNumber(), 58);
+    for (const [heading, body] of diagnosisBlocks) y = drawTextBlock(doc, y, heading, body);
+  }
 
   // 12. Materiales utilizados
-  y += 2;
-  y = drawSectionHeading(doc, y, 'Materiales utilizados', '03');
-  if (service.materials.length === 0) {
-    doc.setTextColor(...TEXT_MUTED);
-    doc.setFont('Roboto', 'normal');
-    doc.setFontSize(8.8);
-    doc.text('No se registraron materiales utilizados en esta intervención.', MARGIN_X, y + 3);
-    y += 9;
-  } else {
+  if (service.materials.length > 0) {
+    y += 2;
+    y = drawSectionHeading(doc, y, 'Materiales utilizados', nextSectionNumber());
     autoTable(doc, {
       startY: y,
       margin: { left: MARGIN_X, right: MARGIN_X, top: HEADER_CONTINUATION_Y, bottom: 18 },
@@ -589,7 +573,7 @@ export async function generateServiceReport(
 
     if (prepared.length > 0) {
       y += 2;
-      y = drawSectionHeading(doc, y, 'Registro fotográfico', '04', 82);
+      y = drawSectionHeading(doc, y, 'Registro fotográfico', nextSectionNumber(), 82);
 
       const imgMaxW = CONTENT_W - 8;
       const imgMaxH = 66;
@@ -648,10 +632,21 @@ export async function generateServiceReport(
   }
 
   // 14 & 15. Recomendaciones técnicas y trabajos pendientes
-  y += 2;
-  y = drawSectionHeading(doc, y, 'Recomendaciones y trabajos pendientes', photos.length > 0 ? '05' : '04', 58);
-  y = drawTextBlock(doc, y, 'Recomendaciones técnicas', service.diagnosis.recommendations);
-  y = drawTextBlock(doc, y, 'Trabajos pendientes', service.diagnosis.pendingWork);
+  const followUpBlocks = [
+    ['Recomendaciones técnicas', service.diagnosis.recommendations],
+    ['Trabajos pendientes', service.diagnosis.pendingWork],
+  ].filter(([, body]) => Boolean(body.trim())) as Array<[string, string]>;
+  if (followUpBlocks.length > 0) {
+    y += 2;
+    y = drawSectionHeading(
+      doc,
+      y,
+      'Recomendaciones y trabajos pendientes',
+      nextSectionNumber(),
+      58
+    );
+    for (const [heading, body] of followUpBlocks) y = drawTextBlock(doc, y, heading, body);
+  }
 
   // Encabezado de continuación (páginas 2+) y numeración consistente (todas las páginas)
   const totalPages = doc.getNumberOfPages();
