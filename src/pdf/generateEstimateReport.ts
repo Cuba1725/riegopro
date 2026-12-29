@@ -1,9 +1,5 @@
 import { jsPDF } from 'jspdf';
 import autoTable from 'jspdf-autotable';
-import logoPngDataUrl from '../../public/assets/logo-riegopro-pdf.png?inline';
-import oswaldBoldDataUrl from '../assets/pdf-fonts/Oswald-Bold.ttf?inline';
-import robotoBoldDataUrl from '../assets/pdf-fonts/Roboto-Bold.ttf?inline';
-import robotoRegularDataUrl from '../assets/pdf-fonts/Roboto-Regular.ttf?inline';
 import { formatDisplayDate } from '../constants/checklist';
 import { calculateEstimate, parsePriceToMinor } from '../services/estimateCalculations';
 import { resolveEstimateLaborItems } from '../services/estimateCompatibility';
@@ -11,62 +7,39 @@ import { formatArsMinor } from '../services/currencyFormatting';
 import { ESTIMATE_STATUS_LABELS, resolveEstimateStatus } from '../services/estimateStatus';
 import type { EstimateItem, ServiceRecord } from '../types/domain';
 import type { GeneratedPdf } from './generateServiceReport';
+import {
+  PDF_COLORS,
+  PDF_LAYOUT,
+  PDF_TABLE_HEAD,
+  drawContinuationHeader,
+  drawMainHeader,
+  drawPdfFooter,
+  drawSectionHeading,
+  ensurePdfSpace,
+  getLastTableY,
+  registerPdfFonts,
+} from './pdfTheme';
 
-const BRAND_ORANGE: [number, number, number] = [255, 140, 0];
-const BRAND_DARK: [number, number, number] = [38, 38, 38];
-const BRAND_GRAY: [number, number, number] = [244, 244, 244];
-const BORDER_GRAY: [number, number, number] = [212, 212, 212];
-const TEXT_MUTED: [number, number, number] = [92, 92, 92];
-const WHITE: [number, number, number] = [255, 255, 255];
+const BRAND_ORANGE = PDF_COLORS.orange;
+const BRAND_DARK = PDF_COLORS.dark;
+const BRAND_GRAY = PDF_COLORS.surface;
+const BORDER_GRAY = PDF_COLORS.border;
+const TEXT_MUTED = PDF_COLORS.muted;
+const ORANGE_DARK = PDF_COLORS.orangeDark;
+const ORANGE_INK = PDF_COLORS.orangeInk;
+const ORANGE_SOFT = PDF_COLORS.orangeSoft;
+const ROW_ALT = PDF_COLORS.rowAlt;
 
-const PAGE_W = 210;
-const PAGE_H = 297;
-const MARGIN_X = 14;
-const CONTENT_W = PAGE_W - MARGIN_X * 2;
-const HEADER_CONTINUATION_Y = 22;
-const FOOTER_SAFE_Y = PAGE_H - 18;
-
-function dataUrlBase64(dataUrl: string): string {
-  return dataUrl.slice(dataUrl.indexOf(',') + 1);
-}
-
-function registerFonts(doc: jsPDF) {
-  doc.addFileToVFS('Roboto-Regular.ttf', dataUrlBase64(robotoRegularDataUrl));
-  doc.addFont('Roboto-Regular.ttf', 'Roboto', 'normal');
-  doc.addFileToVFS('Roboto-Bold.ttf', dataUrlBase64(robotoBoldDataUrl));
-  doc.addFont('Roboto-Bold.ttf', 'Roboto', 'bold');
-  doc.addFileToVFS('Oswald-Bold.ttf', dataUrlBase64(oswaldBoldDataUrl));
-  doc.addFont('Oswald-Bold.ttf', 'Oswald', 'bold');
-}
-
-function getLastTableY(doc: jsPDF, fallback: number): number {
-  const withAuto = doc as unknown as { lastAutoTable?: { finalY?: number } };
-  return withAuto.lastAutoTable?.finalY ?? fallback;
-}
-
-function ensureSpace(doc: jsPDF, y: number, height: number): number {
-  if (y + height <= FOOTER_SAFE_Y) return y;
-  doc.addPage();
-  return HEADER_CONTINUATION_Y;
-}
-
-function drawSectionHeading(doc: jsPDF, y: number, title: string): number {
-  const cursorY = ensureSpace(doc, y, 16);
-  doc.setFillColor(...BRAND_ORANGE);
-  doc.rect(MARGIN_X, cursorY, 3, 6.2, 'F');
-  doc.setFillColor(...BRAND_GRAY);
-  doc.rect(MARGIN_X + 3, cursorY, CONTENT_W - 3, 6.2, 'F');
-  doc.setTextColor(...BRAND_DARK);
-  doc.setFont('Oswald', 'bold');
-  doc.setFontSize(9.5);
-  doc.text(title.toUpperCase(), MARGIN_X + 5.5, cursorY + 4.3);
-  return cursorY + 9;
-}
+const PAGE_W = PDF_LAYOUT.PAGE_W;
+const MARGIN_X = PDF_LAYOUT.MARGIN_X;
+const CONTENT_W = PDF_LAYOUT.CONTENT_W;
+const HEADER_CONTINUATION_Y = PDF_LAYOUT.HEADER_CONTINUATION_Y;
+const FOOTER_SAFE_Y = PDF_LAYOUT.FOOTER_SAFE_Y;
 
 function drawParagraph(doc: jsPDF, y: number, title: string, body: string): number {
   const trimmed = body.trim();
   if (!trimmed) return y;
-  let cursorY = ensureSpace(doc, y, 18);
+  let cursorY = ensurePdfSpace(doc, y, 18);
   doc.setFont('Roboto', 'bold');
   doc.setFontSize(8);
   doc.setTextColor(...BRAND_DARK);
@@ -113,46 +86,22 @@ export async function generateEstimateReport(service: ServiceRecord): Promise<Ge
   const estimate = service.estimate ?? { currency: 'ARS' as const, items: [] };
   const calculation = calculateEstimate(estimate);
   const doc = new jsPDF({ orientation: 'portrait', unit: 'mm', format: 'a4', compress: true });
-  registerFonts(doc);
+  registerPdfFonts(doc);
 
-  // Encabezado principal
-  doc.setFillColor(...BRAND_DARK);
-  doc.rect(0, 0, PAGE_W, 34, 'F');
-  doc.setFillColor(...BRAND_ORANGE);
-  doc.rect(0, 34, PAGE_W, 2.5, 'F');
-  doc.addImage(logoPngDataUrl, 'PNG', MARGIN_X, 9, 15.5, 15.5, 'riegopro-logo');
-
-  doc.setTextColor(...WHITE);
-  doc.setFont('Oswald', 'bold');
-  doc.setFontSize(20);
-  doc.text('RIEGO', MARGIN_X + 20, 18.5);
-  const riegoW = doc.getTextWidth('RIEGO');
-  doc.setTextColor(...BRAND_ORANGE);
-  doc.text('PRO', MARGIN_X + 20 + riegoW, 18.5);
-
-  doc.setTextColor(215, 215, 215);
-  doc.setFont('Roboto', 'normal');
-  doc.setFontSize(7.6);
-  doc.text('SISTEMAS DE RIEGO · SERVICIO TÉCNICO ESPECIALIZADO', MARGIN_X + 20, 25);
-
-  doc.setTextColor(...WHITE);
-  doc.setFont('Roboto', 'bold');
-  doc.setFontSize(11.5);
-  doc.text(service.code, PAGE_W - MARGIN_X, 13.5, { align: 'right' });
-  doc.setFont('Roboto', 'normal');
-  doc.setFontSize(8.2);
-  doc.setTextColor(220, 220, 220);
-  doc.text(`Fecha: ${formatDisplayDate(service.date)}`, PAGE_W - MARGIN_X, 19.5, { align: 'right' });
-
-  const statusLabel = ESTIMATE_STATUS_LABELS[resolveEstimateStatus(service)].toUpperCase();
-  const badgeW = Math.max(24, doc.getTextWidth(statusLabel) + 7);
-  const badgeX = PAGE_W - MARGIN_X - badgeW;
-  doc.setFillColor(...BRAND_ORANGE);
-  doc.roundedRect(badgeX, 23, badgeW, 5.5, 1, 1, 'F');
-  doc.setTextColor(...BRAND_DARK);
-  doc.setFont('Roboto', 'bold');
-  doc.setFontSize(6.8);
-  doc.text(statusLabel, badgeX + badgeW / 2, 26.7, { align: 'center' });
+  const estimateStatus = resolveEstimateStatus(service);
+  drawMainHeader(doc, {
+    code: service.code,
+    dateLabel: `Fecha: ${formatDisplayDate(service.date)}`,
+    badgeLabel: ESTIMATE_STATUS_LABELS[estimateStatus].toUpperCase(),
+    badgeTone:
+      estimateStatus === 'aprobado'
+        ? 'green'
+        : estimateStatus === 'rechazado'
+          ? 'red'
+          : estimateStatus === 'enviado'
+            ? 'orange'
+            : 'neutral',
+  });
 
   // Título
   let y = 45;
@@ -189,8 +138,13 @@ export async function generateEstimateReport(service: ServiceRecord): Promise<Ge
       overflow: 'linebreak',
       valign: 'top',
     },
-    headStyles: { fillColor: BRAND_DARK, textColor: WHITE, font: 'Oswald', fontStyle: 'bold', fontSize: 8 },
-    columnStyles: { 0: { cellWidth: 34, fontStyle: 'bold', textColor: BRAND_ORANGE }, 1: { cellWidth: CONTENT_W - 34 } },
+    headStyles: { ...PDF_TABLE_HEAD, fontSize: 8 },
+    columnStyles: { 0: { cellWidth: 34, fontStyle: 'bold', textColor: TEXT_MUTED }, 1: { cellWidth: CONTENT_W - 34 } },
+    didParseCell: (data) => {
+      if (data.section === 'body' && data.column.index === 0) {
+        data.cell.styles.fillColor = BRAND_GRAY;
+      }
+    },
   });
   y = getLastTableY(doc, y) + 6;
 
@@ -229,10 +183,10 @@ export async function generateEstimateReport(service: ServiceRecord): Promise<Ge
         textColor: BRAND_DARK,
         valign: 'middle',
       },
-      headStyles: { fillColor: BRAND_DARK, textColor: WHITE, font: 'Oswald', fontStyle: 'bold', fontSize: 7.6 },
-      alternateRowStyles: { fillColor: [250, 250, 250] },
+      headStyles: { ...PDF_TABLE_HEAD, fontSize: 7.6 },
+      alternateRowStyles: { fillColor: ROW_ALT },
       columnStyles: {
-        0: { cellWidth: 18, textColor: BRAND_ORANGE, fontStyle: 'bold' },
+        0: { cellWidth: 18, textColor: ORANGE_INK, fontStyle: 'bold' },
         1: { cellWidth: 66 },
         2: { cellWidth: 16, halign: 'right' },
         3: { cellWidth: 16, halign: 'center' },
@@ -268,7 +222,8 @@ export async function generateEstimateReport(service: ServiceRecord): Promise<Ge
         lineWidth: 0.2,
         textColor: BRAND_DARK,
       },
-      headStyles: { fillColor: BRAND_DARK, textColor: WHITE, font: 'Oswald', fontStyle: 'bold', fontSize: 7.8 },
+      headStyles: { ...PDF_TABLE_HEAD, fontSize: 7.8 },
+      alternateRowStyles: { fillColor: ROW_ALT },
       columnStyles: {
         0: { cellWidth: CONTENT_W - 40 },
         1: { cellWidth: 40, halign: 'right', fontStyle: 'bold' },
@@ -297,7 +252,7 @@ export async function generateEstimateReport(service: ServiceRecord): Promise<Ge
 
   const summaryTableWidth = 96;
   const summaryStartX = PAGE_W - MARGIN_X - summaryTableWidth;
-  y = ensureSpace(doc, y, summaryRows.length * 7 + 8);
+  y = ensurePdfSpace(doc, y, summaryRows.length * 7 + 8);
   autoTable(doc, {
     startY: y,
     margin: { left: summaryStartX, right: MARGIN_X, bottom: 18 },
@@ -319,11 +274,11 @@ export async function generateEstimateReport(service: ServiceRecord): Promise<Ge
       if (label === 'TOTAL') {
         data.cell.styles.font = 'Oswald';
         data.cell.styles.fontSize = 10.5;
-        data.cell.styles.fillColor = BRAND_DARK;
-        data.cell.styles.textColor = WHITE;
-      } else if (label === 'Saldo a abonar') {
         data.cell.styles.fillColor = BRAND_ORANGE;
         data.cell.styles.textColor = BRAND_DARK;
+      } else if (label === 'Saldo a abonar') {
+        data.cell.styles.fillColor = ORANGE_SOFT;
+        data.cell.styles.textColor = ORANGE_DARK;
         data.cell.styles.fontStyle = 'bold';
       }
     },
@@ -345,13 +300,14 @@ export async function generateEstimateReport(service: ServiceRecord): Promise<Ge
   }
 
   // Conformidad del cliente
-  y = ensureSpace(doc, y, 48);
+  y = ensurePdfSpace(doc, y, 48);
   y = drawSectionHeading(doc, y, 'Aceptación del cliente');
   const signature = service.clientSignature;
   const signatureBoxY = y + 1;
+  doc.setFillColor(...BRAND_GRAY);
   doc.setDrawColor(...BORDER_GRAY);
   doc.setLineWidth(0.3);
-  doc.roundedRect(MARGIN_X, signatureBoxY, CONTENT_W, 34, 1.5, 1.5, 'S');
+  doc.roundedRect(MARGIN_X, signatureBoxY, CONTENT_W, 34, 1.5, 1.5, 'FD');
 
   if (signature?.dataUrl) {
     try {
@@ -393,36 +349,14 @@ export async function generateEstimateReport(service: ServiceRecord): Promise<Ge
   for (let page = 1; page <= totalPages; page += 1) {
     doc.setPage(page);
     if (page > 1) {
-      doc.setFillColor(...BRAND_DARK);
-      doc.rect(0, 0, PAGE_W, 12, 'F');
-      doc.setFillColor(...BRAND_ORANGE);
-      doc.rect(0, 12, PAGE_W, 1.5, 'F');
-      doc.addImage(logoPngDataUrl, 'PNG', MARGIN_X, 2.5, 7.5, 7.5, 'riegopro-logo');
-      doc.setTextColor(...WHITE);
-      doc.setFont('Oswald', 'bold');
-      doc.setFontSize(8.8);
-      doc.text('RIEGOPRO', MARGIN_X + 9.5, 8);
-      doc.setFont('Roboto', 'normal');
-      doc.setFontSize(7.6);
-      doc.setTextColor(215, 215, 215);
-      doc.text(`PRESUPUESTO DE TRABAJO · ${service.code}`, PAGE_W - MARGIN_X, 8, { align: 'right' });
+      drawContinuationHeader(doc, 'PRESUPUESTO DE TRABAJO', service.code);
     }
-
-    doc.setDrawColor(...BORDER_GRAY);
-    doc.setLineWidth(0.3);
-    doc.line(MARGIN_X, PAGE_H - 12, PAGE_W - MARGIN_X, PAGE_H - 12);
-    doc.setTextColor(...TEXT_MUTED);
-    doc.setFont('Roboto', 'normal');
-    doc.setFontSize(8);
-    doc.text(
+    drawPdfFooter(
+      doc,
       `RiegoPro · Presupuesto ${service.code} · Técnico: ${service.technician}`,
-      MARGIN_X,
-      PAGE_H - 7.5
+      page,
+      totalPages
     );
-    doc.setTextColor(...BRAND_DARK);
-    doc.setFont('Roboto', 'bold');
-    doc.setFontSize(8);
-    doc.text(`Página ${page} de ${totalPages}`, PAGE_W - MARGIN_X, PAGE_H - 7.5, { align: 'right' });
   }
 
   void y;

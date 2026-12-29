@@ -65,7 +65,6 @@ export async function signInWithGoogleAccount(): Promise<CloudUser | null> {
   if (isNativePlatform()) {
     const result = await FirebaseAuthentication.signInWithGoogle({
       skipNativeAuth: true,
-      scopes: ['email', 'profile'],
     });
     const credential = result.credential;
     if (!credential?.idToken) {
@@ -127,6 +126,9 @@ export function describeAuthError(error: unknown): string {
   }
   if (/GOOGLE_PROVIDER_NOT_ENABLED|default_web_client_id/i.test(message)) {
     return 'Google Sign-In no está configurado para Android. Revisa google-services.json y el SHA-1 de la app.';
+  }
+  if (/\[16\]|account reauth failed/i.test(message)) {
+    return 'Google rechazó la autenticación en Android (código 16). Verifica que el SHA-1 de la keystore de release esté registrado en Firebase y reinstala la app.';
   }
   if (/cancel/i.test(message)) {
     return 'Inicio de sesión cancelado.';

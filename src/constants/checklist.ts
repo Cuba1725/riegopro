@@ -48,8 +48,8 @@ export const CHECK_STATUS_LIST: ReadonlyArray<{
     bgClass: 'bg-emerald-700',
     textClass: 'text-white',
     borderClass: 'border-emerald-700',
-    pdfFill: [21, 128, 61],
-    pdfText: [255, 255, 255],
+    pdfFill: [223, 247, 235],
+    pdfText: [6, 95, 70],
   },
   {
     value: 'requiere_ajuste',
@@ -58,8 +58,8 @@ export const CHECK_STATUS_LIST: ReadonlyArray<{
     bgClass: 'bg-[#FF8C00]',
     textClass: 'text-[#1F1F1F]',
     borderClass: 'border-[#FF8C00]',
-    pdfFill: [255, 140, 0],
-    pdfText: [31, 31, 31],
+    pdfFill: [255, 237, 213],
+    pdfText: [138, 75, 0],
   },
   {
     value: 'requiere_reparacion',
@@ -68,8 +68,8 @@ export const CHECK_STATUS_LIST: ReadonlyArray<{
     bgClass: 'bg-red-700',
     textClass: 'text-white',
     borderClass: 'border-red-700',
-    pdfFill: [185, 28, 28],
-    pdfText: [255, 255, 255],
+    pdfFill: [254, 226, 226],
+    pdfText: [153, 27, 27],
   },
   {
     value: 'corregido',
@@ -78,8 +78,8 @@ export const CHECK_STATUS_LIST: ReadonlyArray<{
     bgClass: 'bg-[#262626]',
     textClass: 'text-[#FF8C00]',
     borderClass: 'border-[#262626]',
-    pdfFill: [38, 38, 38],
-    pdfText: [255, 140, 0],
+    pdfFill: [234, 234, 234],
+    pdfText: [38, 38, 38],
   },
   {
     value: 'no_revisado',
@@ -88,8 +88,8 @@ export const CHECK_STATUS_LIST: ReadonlyArray<{
     bgClass: 'bg-neutral-500',
     textClass: 'text-white',
     borderClass: 'border-neutral-500',
-    pdfFill: [107, 114, 128],
-    pdfText: [255, 255, 255],
+    pdfFill: [243, 244, 246],
+    pdfText: [71, 85, 105],
   },
   {
     value: 'no_aplica',
@@ -98,8 +98,8 @@ export const CHECK_STATUS_LIST: ReadonlyArray<{
     bgClass: 'bg-neutral-200',
     textClass: 'text-neutral-800',
     borderClass: 'border-neutral-300',
-    pdfFill: [218, 220, 224],
-    pdfText: [55, 65, 81],
+    pdfFill: [244, 244, 244],
+    pdfText: [115, 115, 115],
   },
 ];
 

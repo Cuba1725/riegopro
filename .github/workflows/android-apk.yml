@@ -72,6 +72,18 @@ jobs:
           mkdir -p ~/.android
           echo "$ANDROID_DEBUG_KEYSTORE_BASE64" | base64 --decode > ~/.android/debug.keystore
 
+      - name: Mostrar huellas SHA de la keystore de release (temporal)
+        if: env.ANDROID_KEYSTORE_BASE64 != ''
+        env:
+          RIEGOPRO_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          keytool -list -v \
+            -keystore "$RUNNER_TEMP/riegopro-release.keystore" \
+            -storepass:env RIEGOPRO_KEYSTORE_PASSWORD 2>/dev/null \
+            | grep -E '^[[:space:]]*(SHA1|SHA256):[[:space:]]'
+
       - name: Compilar APK release firmado
         if: env.ANDROID_KEYSTORE_BASE64 != ''
         working-directory: android

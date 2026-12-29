@@ -54,6 +54,13 @@ describe('mensajes de error de autenticación', () => {
     );
   });
 
+  it('explica el error 16 de Credential Manager por SHA-1 no registrado', () => {
+    const message = describeAuthError(new Error('[16] Account reauth failed'));
+    expect(message).toMatch(/código 16/i);
+    expect(message).toMatch(/SHA-1/i);
+    expect(message).toMatch(/release/i);
+  });
+
   it('incluye el detalle para errores desconocidos', () => {
     expect(describeAuthError(new Error('fallo raro'))).toContain('fallo raro');
     expect(describeAuthError(null)).toBe('No se pudo iniciar sesión con Google.');
