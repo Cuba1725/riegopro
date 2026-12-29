@@ -122,9 +122,9 @@ export function PhotosSection({
   return (
     <div className="space-y-4">
       {!disabled && (
-        <div className="bg-white border border-neutral-300 rounded-md p-3.5 space-y-3">
+        <div className="bg-white border border-neutral-200/80 rounded-2xl shadow-[0_1px_2px_rgba(0,0,0,0.03)] p-3.5 space-y-3">
           <div>
-            <p className="text-xs font-bold uppercase tracking-wide text-neutral-600 mb-2">
+            <p className="text-xs font-semibold text-neutral-600 mb-2">
               Clasificación de la próxima foto
             </p>
             <div className="grid grid-cols-3 gap-1.5">
@@ -135,10 +135,10 @@ export function PhotosSection({
                     key={stage.value}
                     type="button"
                     onClick={() => setSelectedStage(stage.value)}
-                    className={`min-h-11 px-2 rounded border text-xs font-bold leading-tight ${
+                    className={`min-h-11 px-2 rounded border text-xs font-semibold leading-tight ${
                       active
                         ? 'bg-[#262626] text-[#FF8C00] border-[#262626]'
-                        : 'bg-[#F4F4F4] text-[#262626] border-neutral-300'
+                        : 'bg-[#F4F4F4] text-[#262626] border-neutral-200'
                     }`}
                   >
                     {stage.value === 'antes'
@@ -157,7 +157,7 @@ export function PhotosSection({
               type="button"
               disabled={busy}
               onClick={() => void handleCapture('camera')}
-              className="min-h-12 rounded-md bg-[#FF8C00] text-[#262626] font-bold text-sm uppercase tracking-wide flex items-center justify-center gap-2 active:bg-[#E07B00] disabled:opacity-60"
+              className="min-h-12 rounded-xl bg-[#FF8C00] text-[#262626] font-semibold text-sm flex items-center justify-center gap-2 active:bg-[#E07B00] disabled:opacity-60"
             >
               <Camera className="w-5 h-5" />
               Cámara
@@ -166,7 +166,7 @@ export function PhotosSection({
               type="button"
               disabled={busy}
               onClick={() => void handleCapture('gallery')}
-              className="min-h-12 rounded-md bg-[#262626] text-white font-bold text-sm uppercase tracking-wide flex items-center justify-center gap-2 active:bg-neutral-700 disabled:opacity-60"
+              className="min-h-12 rounded-xl bg-[#262626] text-white font-semibold text-sm flex items-center justify-center gap-2 active:bg-neutral-700 disabled:opacity-60"
             >
               <ImagePlus className="w-5 h-5" />
               Galería
@@ -196,12 +196,12 @@ export function PhotosSection({
               Optimizando y guardando fotografía localmente…
             </p>
           )}
-          {error && <p className="text-xs font-bold text-red-700">{error}</p>}
+          {error && <p className="text-xs font-semibold text-red-700">{error}</p>}
         </div>
       )}
 
       {photos.length === 0 ? (
-        <div className="bg-white border border-dashed border-neutral-300 rounded-md p-6 text-center text-sm text-neutral-600">
+        <div className="bg-white border border-dashed border-neutral-200 rounded-xl p-6 text-center text-sm text-neutral-600">
           No hay fotografías adjuntas en este servicio.
         </div>
       ) : (
@@ -211,7 +211,7 @@ export function PhotosSection({
 
           return (
             <div key={stageDef.value} className="space-y-2">
-              <h3 className="font-display font-bold text-base uppercase tracking-wide text-[#262626] flex items-center gap-2">
+              <h3 className="font-display font-semibold text-base text-[#262626] flex items-center gap-2">
                 <span className="w-2.5 h-2.5 rounded-sm bg-[#FF8C00]" />
                 {PHOTO_STAGE_LABELS[stageDef.value]} ({group.length})
               </h3>
@@ -222,7 +222,7 @@ export function PhotosSection({
                   return (
                     <div
                       key={photo.id}
-                      className="bg-white border border-neutral-300 rounded-md overflow-hidden"
+                      className="bg-white border border-neutral-200/80 rounded-2xl shadow-[0_1px_2px_rgba(0,0,0,0.03)] overflow-hidden"
                     >
                       {url && (
                         <button
@@ -244,7 +244,7 @@ export function PhotosSection({
                           defaultValue={photo.caption ?? ''}
                           onBlur={(e) => void handleCaptionBlur(photo.id, e.target.value)}
                           placeholder="Descripción breve (opcional)"
-                          className="w-full min-h-10 rounded border border-neutral-300 bg-[#F9F9F9] px-2.5 text-sm text-[#262626] focus:border-[#FF8C00] focus:bg-white focus:outline-none"
+                          className="w-full min-h-10 rounded-xl border border-neutral-200 bg-neutral-50 px-2.5 text-sm text-[#262626] focus:border-[#FF8C00] focus:bg-white focus:outline-none"
                         />
                         {!disabled && (
                           <IncludeInDocumentToggle
@@ -268,7 +268,7 @@ export function PhotosSection({
                               onChange={(e) =>
                                 void handleStageChange(photo.id, e.target.value as PhotoStage)
                               }
-                              className="flex-1 min-h-9 rounded border border-neutral-300 bg-white px-2 text-xs font-bold text-[#262626]"
+                              className="flex-1 min-h-9 rounded-xl border border-neutral-200 bg-white px-2 text-xs font-semibold text-[#262626]"
                             >
                               {PHOTO_STAGES.map((opt) => (
                                 <option key={opt.value} value={opt.value}>

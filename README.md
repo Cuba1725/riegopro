@@ -37,8 +37,25 @@ npm run cap:sync   # Build web + sincronización hacia android/
    git push -u origin main
    ```
 2. En GitHub, abre la pestaña **Actions** y entra a la ejecución **Compilar APK Android (RiegoPro)**.
-3. Cuando finalice, descarga el artefacto **RiegoPro-debug-apk** (`app-debug.apk`).
+3. Cuando finalice, descarga el artefacto **RiegoPro-release-apk** (`app-release.apk`) si configuraste la firma, o **RiegoPro-debug-apk** (`app-debug.apk`) en caso contrario.
 4. Copia el archivo al teléfono Android e instálalo (permitiendo instalación desde orígenes desconocidos si el sistema lo solicita).
+
+### APK release firmado (GitHub Secrets)
+
+El workflow compila automáticamente un **APK release firmado** cuando existen los siguientes secretos en **Settings → Secrets and variables → Actions**:
+
+| Secreto | Descripción |
+| --- | --- |
+| `ANDROID_KEYSTORE_BASE64` | Archivo `.keystore` o `.jks` codificado en base64 (`base64 -w0 riegopro-release.keystore`). |
+| `ANDROID_KEYSTORE_PASSWORD` | Contraseña del keystore. |
+| `ANDROID_KEY_ALIAS` | Alias de la clave dentro del keystore. |
+| `ANDROID_KEY_PASSWORD` | Contraseña de la clave. |
+
+- La versión (`versionName`) y el `versionCode` se toman de `package.json` al compilar (`major * 10000 + minor * 100 + patch`).
+- Si no hay secretos de firma configurados, el workflow genera el APK debug para que la aplicación siga siendo instalable.
+- El keystore se guarda solo como secreto de GitHub y nunca se sube al repositorio (`.gitignore` excluye `*.keystore` y `*.jks`).
+- **Actualizar sin perder datos:** instalá el nuevo APK sobre la versión anterior (misma firma y `applicationId`). Los datos viven en IndexedDB del dispositivo y se conservan; antes de cambiar de teléfono o reinstalar, exportá un respaldo desde **Perfil técnico → Datos y respaldo**.
+- Para compilar el release localmente, definí `RIEGOPRO_KEYSTORE_PATH`, `RIEGOPRO_KEYSTORE_PASSWORD`, `RIEGOPRO_KEY_ALIAS` y `RIEGOPRO_KEY_PASSWORD` y ejecutá `cd android && ./gradlew assembleRelease`.
 
 ## Compilación local en Android Studio
 
@@ -54,11 +71,15 @@ Desde Android Studio puedes generar **Build → Build APK(s)** o configurar un k
 ## Alcance v1.0
 
 - Gestión de clientes y múltiples propiedades/ubicaciones.
-- Registro de servicios técnicos con código único (`RP-YYYY-XXXX`) y técnico fijo `Daniel Medina`.
+- Registro de servicios técnicos con código único (`RP-YYYY-XXXX`) y nombre del técnico tomado del perfil configurado.
 - Checklist técnico completo (categorías A–H, con categoría **E. Sectores** dinámica). Ninguna tarea arranca marcada como "Correcto".
 - Diagnóstico, problemas detectados, reparaciones, trabajos pendientes y recomendaciones.
 - Materiales utilizados dinámicos.
 - Fotografías desde cámara o galería clasificadas en *Antes*, *Durante* y *Después* (almacenadas localmente comprimidas en IndexedDB).
-- Generación de informe PDF A4 profesional (sin firma) totalmente offline, listo para guardar, imprimir o compartir por WhatsApp/correo.
+- Presupuestos con conceptos, mano de obra, descuentos, impuestos/recargos, seña/saldo, estado comercial (`borrador`, `enviado`, `aprobado`, `rechazado`, `vencido`) con historial y conversión a servicio de mantenimiento.
+- Firma táctil de conformidad del cliente en presupuestos y actas, incluida en el PDF.
+- Próximo mantenimiento sugerido, filtro **Próximas** en el historial y avisos en el inicio.
+- Generación de informe técnico y presupuesto en PDF A4 profesional totalmente offline, listo para guardar, imprimir o compartir por WhatsApp/correo.
+- Respaldo completo en un archivo JSON (con fotos incrustadas) y restauración desde **Perfil técnico → Datos y respaldo**.
 - Autoguardado local, recuperación de borradores y servicios finalizados en modo lectura (con re-generación de PDF, duplicado y reapertura confirmada).
 - Funcionamiento completo en modo avión (sin Firebase ni APIs externas).

@@ -20,7 +20,7 @@
   --rp-gray: #F4F4F4;
   --rp-dark: #262626;
   --rp-surface: #FFFFFF;
-  --rp-border: #DCDCDC;
+  --rp-border: #E7E7E7;
   --rp-text-muted: #5C5C5C;
   --rp-safe-top: env(safe-area-inset-top, 0px);
   --rp-safe-bottom: env(safe-area-inset-bottom, 0px);
@@ -43,7 +43,14 @@ h2,
 h3,
 .font-display {
   font-family: var(--font-display);
-  letter-spacing: 0.015em;
+  letter-spacing: 0.01em;
+}
+
+input,
+select,
+textarea,
+button {
+  transition: background-color 140ms ease, border-color 140ms ease, color 140ms ease, box-shadow 140ms ease;
 }
 
 .tabular-nums {
@@ -53,19 +60,19 @@ h3,
 /* Native <dialog> modal styling & backdrop */
 dialog.rp-dialog {
   padding: 0;
-  border: 2px solid var(--rp-dark);
-  border-radius: 0.5rem;
+  border: 1px solid var(--rp-border);
+  border-radius: 1.25rem;
   background: var(--rp-surface);
   color: var(--rp-dark);
   max-width: min(92vw, 440px);
   width: 100%;
-  box-shadow: 0 20px 50px rgba(0, 0, 0, 0.35);
+  box-shadow: 0 24px 60px rgba(0, 0, 0, 0.18);
   margin: auto;
 }
 
 dialog.rp-dialog::backdrop {
-  background-color: rgba(20, 20, 20, 0.65);
-  backdrop-filter: blur(2px);
+  background-color: rgba(20, 20, 20, 0.45);
+  backdrop-filter: blur(3px);
 }
 
 dialog.rp-dialog-fullscreen {
@@ -101,7 +108,7 @@ body:has(dialog[open]) {
 
 /* High-contrast focus ring for accessibility */
 :focus-visible {
-  outline: 3px solid var(--rp-orange);
+  outline: 2px solid var(--rp-orange);
   outline-offset: 2px;
 }
 

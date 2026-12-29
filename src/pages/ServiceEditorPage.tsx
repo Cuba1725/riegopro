@@ -470,13 +470,13 @@ export function ServiceEditorPage({
   if (!service) {
     return (
       <div className="min-h-screen flex flex-col items-center justify-center bg-[#F4F4F4] p-6 text-center space-y-4">
-        <p className="font-display font-bold text-xl uppercase text-[#262626]">
+        <p className="font-display font-semibold text-xl text-[#262626]">
           Servicio no encontrado
         </p>
         <button
           type="button"
           onClick={onBack}
-          className="min-h-12 px-6 rounded-md bg-[#262626] text-white font-bold uppercase text-sm"
+          className="min-h-12 px-6 rounded-xl bg-[#262626] text-white font-semibold text-sm"
         >
           Volver
         </button>
@@ -494,7 +494,7 @@ export function ServiceEditorPage({
     <div className="min-h-screen flex flex-col bg-[#F4F4F4]">
       {/* Header fijo con progreso y estado de autoguardado */}
       <header
-        className="sticky top-0 z-20 bg-[#262626] text-white border-b-2 border-[#FF8C00]"
+        className="sticky top-0 z-20 bg-[#262626] text-white border-b border-[#FF8C00]/60"
         style={{ paddingTop: 'var(--rp-safe-top)' }}
       >
         <div className="px-3 py-2.5 flex items-center justify-between gap-2">
@@ -510,10 +510,10 @@ export function ServiceEditorPage({
             </button>
             <div className="min-w-0">
               <div className="flex items-center gap-2">
-                <h1 className="font-display font-bold text-lg uppercase tracking-wide tabular-nums">
+                <h1 className="font-display font-semibold text-lg tabular-nums">
                   {service.code}
                 </h1>
-                <span className="px-1.5 py-0.5 rounded bg-[#FF8C00] text-[#262626] text-[10px] font-bold uppercase">
+                <span className="px-1.5 py-0.5 rounded bg-[#FF8C00] text-[#262626] text-[10px] font-semibold ">
                   Borrador
                 </span>
               </div>
@@ -528,7 +528,7 @@ export function ServiceEditorPage({
                 <button
                   type="button"
                   onClick={() => void handleRetrySave()}
-                  className="text-[11px] font-bold text-[#FF8C00] underline"
+                  className="text-[11px] font-semibold text-[#FF8C00] underline"
                 >
                   Reintentar guardado
                 </button>
@@ -550,14 +550,14 @@ export function ServiceEditorPage({
           <div className="px-3 pb-2 space-y-1">
             <div className="flex items-center justify-between text-[11px] text-neutral-300 tabular-nums">
               <span>Checklist: <strong className="text-white">{summary.reviewed}</strong>/{summary.total} revisados</span>
-              <span className="font-bold text-[#FF8C00]">{summary.percentReviewed}%</span>
+              <span className="font-semibold text-[#FF8C00]">{summary.percentReviewed}%</span>
             </div>
             <div className="h-1.5 overflow-hidden rounded-full bg-neutral-700">
               <div className="h-full bg-[#FF8C00] transition-all duration-200" style={{ width: `${summary.percentReviewed}%` }} />
             </div>
           </div>
         ) : (
-          <p className="px-3 pb-2 text-[11px] font-bold uppercase tracking-wide text-neutral-300">Presupuesto de trabajo · autoguardado offline</p>
+          <p className="px-3 pb-2 text-[11px] font-semibold text-neutral-300">Presupuesto de trabajo · autoguardado offline</p>
         )}
 
         {/* Pestañas de navegación del editor */}
@@ -574,7 +574,7 @@ export function ServiceEditorPage({
                   });
                   setActiveTab(key);
                 }}
-                className={`flex-1 min-w-[74px] min-h-[50px] px-2 flex flex-col items-center justify-center gap-0.5 text-[11px] font-bold uppercase tracking-wide border-b-2 transition-colors ${
+                className={`flex-1 min-w-[74px] min-h-[50px] px-2 flex flex-col items-center justify-center gap-0.5 text-[11px] font-semibold border-b-2 transition-colors ${
                   active
                     ? 'border-[#FF8C00] text-[#FF8C00] bg-[#262626]'
                     : 'border-transparent text-neutral-300'
@@ -600,7 +600,7 @@ export function ServiceEditorPage({
         style={{ paddingBottom: 'calc(2.5rem + var(--rp-safe-bottom))' }}
       >
         {errorMsg && (
-          <div className="bg-red-50 border-l-4 border-red-700 rounded p-3 text-sm font-medium text-red-800 flex items-start gap-2">
+          <div className="bg-red-50 border border-red-200 rounded-xl p-3 text-sm font-medium text-red-800 flex items-start gap-2">
             <AlertCircle className="w-5 h-5 shrink-0 mt-0.5" />
             <span>{errorMsg}</span>
           </div>
@@ -609,14 +609,14 @@ export function ServiceEditorPage({
         {/* TAB 1: DATOS */}
         {activeTab === 'datos' && (
           <div className="space-y-4">
-            <section className="rounded-md border border-neutral-300 bg-white p-3.5">
+            <section className="rounded-2xl border border-neutral-200/80 bg-white shadow-[0_1px_2px_rgba(0,0,0,0.03)] p-3.5">
               <label className="block">
-                <span className="mb-1.5 block text-xs font-bold uppercase tracking-wide text-neutral-600">Modalidad del documento</span>
+                <span className="mb-1.5 block text-xs font-semibold text-neutral-600">Modalidad del documento</span>
                 <select
                   aria-label="Modalidad del documento"
                   value={documentMode}
                   onChange={(event) => handleRequestDocumentMode(event.target.value as DocumentMode)}
-                  className="w-full min-h-11 rounded border border-neutral-300 bg-[#F9F9F9] px-3 text-sm font-bold text-[#262626] focus:border-[#FF8C00] focus:outline-none"
+                  className="w-full min-h-11 rounded-xl border border-neutral-200 bg-neutral-50 px-3 text-sm font-semibold text-[#262626] focus:border-[#FF8C00] focus:outline-none"
                 >
                   <option value="mantenimiento">Mantenimiento</option>
                   <option value="presupuesto">Presupuesto</option>
@@ -625,16 +625,16 @@ export function ServiceEditorPage({
               </label>
             </section>
 
-            <section className="bg-white border border-neutral-300 rounded-md p-3.5 space-y-3">
+            <section className="bg-white border border-neutral-200/80 rounded-2xl shadow-[0_1px_2px_rgba(0,0,0,0.03)] p-3.5 space-y-3">
               <div className="flex items-center justify-between gap-2">
-                <h2 className="font-display font-bold text-lg uppercase text-[#262626]">
+                <h2 className="font-display font-semibold text-lg text-[#262626]">
                   Cliente
                 </h2>
                 <button
                   type="button"
                   disabled={creatingQuickClient}
                   onClick={() => setShowNewClientForm((prev) => !prev)}
-                  className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded bg-[#262626] text-[#FF8C00] text-xs font-bold uppercase tracking-wide disabled:opacity-50"
+                  className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded bg-[#262626] text-[#FF8C00] text-xs font-semibold disabled:opacity-50"
                 >
                   <UserPlus className="w-3.5 h-3.5" />
                   {showNewClientForm ? 'Cerrar' : 'Nuevo rápido'}
@@ -642,8 +642,8 @@ export function ServiceEditorPage({
               </div>
 
               {showNewClientForm ? (
-                <div className="rounded border-2 border-[#FF8C00] bg-[#FFF8EE] p-3 space-y-2.5">
-                  <p className="text-xs font-bold uppercase tracking-wide text-[#262626]">
+                <div className="rounded border border-[#FF8C00]/50 bg-[#FFF8EE] p-3 space-y-2.5">
+                  <p className="text-xs font-semibold text-[#262626]">
                     Registrar cliente y propiedad
                   </p>
                   <input
@@ -651,34 +651,34 @@ export function ServiceEditorPage({
                     value={newClientName}
                     onChange={(e) => setNewClientName(e.target.value)}
                     placeholder="Nombre o razón social *"
-                    className="w-full min-h-11 rounded border border-neutral-300 bg-white px-3 text-sm"
+                    className="w-full min-h-11 rounded-xl border border-neutral-200 bg-white px-3 text-sm"
                   />
                   <input
                     type="tel"
                     value={newClientPhone}
                     onChange={(e) => setNewClientPhone(e.target.value)}
                     placeholder="Teléfono"
-                    className="w-full min-h-11 rounded border border-neutral-300 bg-white px-3 text-sm"
+                    className="w-full min-h-11 rounded-xl border border-neutral-200 bg-white px-3 text-sm"
                   />
                   <input
                     type="text"
                     value={newClientAddress}
                     onChange={(e) => setNewClientAddress(e.target.value)}
                     placeholder="Dirección de la propiedad"
-                    className="w-full min-h-11 rounded border border-neutral-300 bg-white px-3 text-sm"
+                    className="w-full min-h-11 rounded-xl border border-neutral-200 bg-white px-3 text-sm"
                   />
                   <input
                     type="text"
                     value={newClientLocality}
                     onChange={(e) => setNewClientLocality(e.target.value)}
                     placeholder="Localidad"
-                    className="w-full min-h-11 rounded border border-neutral-300 bg-white px-3 text-sm"
+                    className="w-full min-h-11 rounded-xl border border-neutral-200 bg-white px-3 text-sm"
                   />
                   <button
                     type="button"
                     disabled={creatingQuickClient}
                     onClick={() => void handleCreateQuickClient()}
-                    className="w-full min-h-11 rounded bg-[#FF8C00] text-[#262626] font-bold text-sm uppercase tracking-wide flex items-center justify-center gap-1.5 disabled:opacity-60"
+                    className="w-full min-h-11 rounded bg-[#FF8C00] text-[#262626] font-semibold text-sm flex items-center justify-center gap-1.5 disabled:opacity-60"
                   >
                     <Plus className="w-4 h-4" />
                     {creatingQuickClient ? 'Guardando…' : 'Guardar y asignar'}
@@ -688,7 +688,7 @@ export function ServiceEditorPage({
                 <select
                   value={service.clientId}
                   onChange={(e) => handleSelectClient(e.target.value)}
-                  className="w-full min-h-12 rounded border border-neutral-300 bg-[#F9F9F9] px-3 text-sm font-medium text-[#262626] focus:border-[#FF8C00] focus:bg-white focus:outline-none"
+                  className="w-full min-h-12 rounded-xl border border-neutral-200 bg-neutral-50 px-3 text-sm font-medium text-[#262626] focus:border-[#FF8C00] focus:bg-white focus:outline-none"
                 >
                   <option value="">Seleccionar cliente…</option>
                   {clients.map((c) => (
@@ -702,13 +702,13 @@ export function ServiceEditorPage({
 
               {clientProperties.length > 0 && (
                 <div>
-                  <label className="block text-xs font-bold uppercase tracking-wide text-neutral-600 mb-1">
+                  <label className="block text-xs font-semibold text-neutral-600 mb-1">
                     Propiedad registrada
                   </label>
                   <select
                     value={service.propertyId ?? ''}
                     onChange={(e) => handleSelectProperty(e.target.value)}
-                    className="w-full min-h-11 rounded border border-neutral-300 bg-[#F9F9F9] px-3 text-sm text-[#262626] focus:border-[#FF8C00] focus:bg-white focus:outline-none"
+                    className="w-full min-h-11 rounded-xl border border-neutral-200 bg-neutral-50 px-3 text-sm text-[#262626] focus:border-[#FF8C00] focus:bg-white focus:outline-none"
                   >
                     <option value="">Elegir propiedad guardada…</option>
                     {clientProperties.map((p) => (
@@ -722,7 +722,7 @@ export function ServiceEditorPage({
 
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <div>
-                  <label className="block text-xs font-bold uppercase tracking-wide text-neutral-600 mb-1">
+                  <label className="block text-xs font-semibold text-neutral-600 mb-1">
                     Teléfono
                   </label>
                   <input
@@ -730,11 +730,11 @@ export function ServiceEditorPage({
                     value={service.phone}
                     onChange={(e) => patchService((p) => ({ ...p, phone: e.target.value }))}
                     placeholder="Ej: 11 5555-1234"
-                    className="w-full min-h-11 rounded border border-neutral-300 bg-[#F9F9F9] px-3 text-sm tabular-nums focus:border-[#FF8C00] focus:bg-white focus:outline-none"
+                    className="w-full min-h-11 rounded-xl border border-neutral-200 bg-neutral-50 px-3 text-sm tabular-nums focus:border-[#FF8C00] focus:bg-white focus:outline-none"
                   />
                 </div>
                 <div>
-                  <label className="block text-xs font-bold uppercase tracking-wide text-neutral-600 mb-1">
+                  <label className="block text-xs font-semibold text-neutral-600 mb-1">
                     Localidad
                   </label>
                   <input
@@ -742,13 +742,13 @@ export function ServiceEditorPage({
                     value={service.locality}
                     onChange={(e) => patchService((p) => ({ ...p, locality: e.target.value }))}
                     placeholder="Ciudad / barrio"
-                    className="w-full min-h-11 rounded border border-neutral-300 bg-[#F9F9F9] px-3 text-sm focus:border-[#FF8C00] focus:bg-white focus:outline-none"
+                    className="w-full min-h-11 rounded-xl border border-neutral-200 bg-neutral-50 px-3 text-sm focus:border-[#FF8C00] focus:bg-white focus:outline-none"
                   />
                 </div>
               </div>
 
               <div>
-                <label className="block text-xs font-bold uppercase tracking-wide text-neutral-600 mb-1">
+                <label className="block text-xs font-semibold text-neutral-600 mb-1">
                   Dirección del trabajo
                 </label>
                 <input
@@ -756,44 +756,44 @@ export function ServiceEditorPage({
                   value={service.address}
                   onChange={(e) => patchService((p) => ({ ...p, address: e.target.value }))}
                   placeholder="Calle y altura"
-                  className="w-full min-h-11 rounded border border-neutral-300 bg-[#F9F9F9] px-3 text-sm focus:border-[#FF8C00] focus:bg-white focus:outline-none"
+                  className="w-full min-h-11 rounded-xl border border-neutral-200 bg-neutral-50 px-3 text-sm focus:border-[#FF8C00] focus:bg-white focus:outline-none"
                 />
               </div>
             </section>
 
-            <section className="bg-white border border-neutral-300 rounded-md p-3.5 space-y-3">
-              <h2 className="font-display font-bold text-lg uppercase text-[#262626]">
+            <section className="bg-white border border-neutral-200/80 rounded-2xl shadow-[0_1px_2px_rgba(0,0,0,0.03)] p-3.5 space-y-3">
+              <h2 className="font-display font-semibold text-lg text-[#262626]">
                 Datos del servicio
               </h2>
 
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <div>
-                  <label className="block text-xs font-bold uppercase tracking-wide text-neutral-600 mb-1">
+                  <label className="block text-xs font-semibold text-neutral-600 mb-1">
                     Fecha
                   </label>
                   <input
                     type="date"
                     value={service.date}
                     onChange={(e) => patchService((p) => ({ ...p, date: e.target.value }))}
-                    className="w-full min-h-11 rounded border border-neutral-300 bg-[#F9F9F9] px-3 text-sm tabular-nums focus:border-[#FF8C00] focus:bg-white focus:outline-none"
+                    className="w-full min-h-11 rounded-xl border border-neutral-200 bg-neutral-50 px-3 text-sm tabular-nums focus:border-[#FF8C00] focus:bg-white focus:outline-none"
                   />
                 </div>
 
                 <div>
-                  <label className="block text-xs font-bold uppercase tracking-wide text-neutral-600 mb-1">
+                  <label className="block text-xs font-semibold text-neutral-600 mb-1">
                     Técnico responsable
                   </label>
                   <input
                     type="text"
                     value={service.technician}
                     readOnly
-                    className="w-full min-h-11 rounded border border-neutral-300 bg-neutral-100 px-3 text-sm font-bold text-[#262626] cursor-not-allowed"
+                    className="w-full min-h-11 rounded-xl border border-neutral-200 bg-neutral-100 px-3 text-sm font-semibold text-[#262626] cursor-not-allowed"
                   />
                 </div>
               </div>
 
               {documentMode === 'mantenimiento' && <div>
-                <label className="block text-xs font-bold uppercase tracking-wide text-neutral-600 mb-2">
+                <label className="block text-xs font-semibold text-neutral-600 mb-2">
                   Tipo de trabajo
                 </label>
                 <div className="grid grid-cols-2 gap-2">
@@ -806,10 +806,10 @@ export function ServiceEditorPage({
                         onClick={() =>
                           patchService((p) => ({ ...p, workType: wt.value as WorkType }))
                         }
-                        className={`min-h-12 px-2.5 py-2 rounded border text-xs font-bold leading-tight text-center transition-colors ${
+                        className={`min-h-12 px-2.5 py-2 rounded border text-xs font-semibold leading-tight text-center transition-colors ${
                           selected
                             ? 'bg-[#262626] text-[#FF8C00] border-[#262626] ring-2 ring-[#FF8C00]'
-                            : 'bg-[#F4F4F4] text-[#262626] border-neutral-300'
+                            : 'bg-[#F4F4F4] text-[#262626] border-neutral-200'
                         }`}
                       >
                         {wt.label}
@@ -823,7 +823,7 @@ export function ServiceEditorPage({
             <button
               type="button"
               onClick={() => setActiveTab(documentMode === 'presupuesto' ? 'presupuesto' : 'checklist')}
-              className="w-full min-h-12 rounded-md bg-[#FF8C00] text-[#262626] font-bold text-sm uppercase tracking-wide"
+              className="w-full min-h-12 rounded-xl bg-[#FF8C00] text-[#262626] font-semibold text-sm "
             >
               {documentMode === 'presupuesto' ? 'Continuar al Presupuesto →' : 'Continuar al Checklist →'}
             </button>
@@ -841,7 +841,7 @@ export function ServiceEditorPage({
             <button
               type="button"
               onClick={() => setActiveTab('cierre')}
-              className="w-full min-h-12 rounded-md bg-[#262626] text-white font-bold text-sm uppercase tracking-wide"
+              className="w-full min-h-12 rounded-xl bg-[#262626] text-white font-semibold text-sm "
             >
               Revisar y finalizar presupuesto →
             </button>
@@ -862,7 +862,7 @@ export function ServiceEditorPage({
             <button
               type="button"
               onClick={() => setActiveTab('diagnostico')}
-              className="w-full min-h-12 rounded-md bg-[#FF8C00] text-[#262626] font-bold text-sm uppercase tracking-wide"
+              className="w-full min-h-12 rounded-xl bg-[#FF8C00] text-[#262626] font-semibold text-sm "
             >
               Continuar a Diagnóstico →
             </button>
@@ -871,8 +871,8 @@ export function ServiceEditorPage({
 
         {/* TAB 3: DIAGNÓSTICO */}
         {activeTab === 'diagnostico' && (
-          <div className="bg-white border border-neutral-300 rounded-md p-3.5 space-y-4">
-            <h2 className="font-display font-bold text-lg uppercase text-[#262626]">
+          <div className="bg-white border border-neutral-200/80 rounded-2xl shadow-[0_1px_2px_rgba(0,0,0,0.03)] p-3.5 space-y-4">
+            <h2 className="font-display font-semibold text-lg text-[#262626]">
               Diagnóstico y observaciones
             </h2>
 
@@ -903,7 +903,7 @@ export function ServiceEditorPage({
             ).map(([field, label, placeholder]) => (
               <div key={field} className="space-y-2">
                 <div className="flex flex-wrap items-center justify-between gap-2">
-                  <label className="block text-xs font-bold uppercase tracking-wide text-neutral-600">
+                  <label className="block text-xs font-semibold text-neutral-600">
                     {label}
                   </label>
                   <IncludeInDocumentToggle
@@ -923,7 +923,7 @@ export function ServiceEditorPage({
                   value={service.diagnosis[field]}
                   onChange={(e) => handleDiagnosisChange(field, e.target.value)}
                   placeholder={placeholder}
-                  className="w-full rounded border border-neutral-300 bg-[#F9F9F9] px-3 py-2.5 text-[15px] leading-relaxed text-[#262626] focus:border-[#FF8C00] focus:bg-white focus:outline-none"
+                  className="w-full rounded-xl border border-neutral-200 bg-neutral-50 px-3 py-2.5 text-[15px] leading-relaxed text-[#262626] focus:border-[#FF8C00] focus:bg-white focus:outline-none"
                 />
               </div>
             ))}
@@ -931,7 +931,7 @@ export function ServiceEditorPage({
             <button
               type="button"
               onClick={() => setActiveTab('materiales')}
-              className="w-full min-h-12 rounded-md bg-[#FF8C00] text-[#262626] font-bold text-sm uppercase tracking-wide"
+              className="w-full min-h-12 rounded-xl bg-[#FF8C00] text-[#262626] font-semibold text-sm "
             >
               Continuar a Materiales →
             </button>
@@ -948,7 +948,7 @@ export function ServiceEditorPage({
             <button
               type="button"
               onClick={() => setActiveTab('fotos')}
-              className="w-full min-h-12 rounded-md bg-[#262626] text-white font-bold text-sm uppercase tracking-wide"
+              className="w-full min-h-12 rounded-xl bg-[#262626] text-white font-semibold text-sm "
             >
               Continuar a Fotos →
             </button>
@@ -966,7 +966,7 @@ export function ServiceEditorPage({
             <button
               type="button"
               onClick={() => setActiveTab('cierre')}
-              className="w-full min-h-12 rounded-md bg-[#262626] text-white font-bold text-sm uppercase tracking-wide"
+              className="w-full min-h-12 rounded-xl bg-[#262626] text-white font-semibold text-sm "
             >
               Ir a Cierre e Informe PDF →
             </button>
@@ -976,10 +976,10 @@ export function ServiceEditorPage({
         {/* TAB 6: CIERRE Y PDF */}
         {activeTab === 'cierre' && documentMode === 'presupuesto' && (
           <div className="space-y-4">
-            <section className="space-y-3 rounded-md border border-neutral-300 bg-white p-4">
+            <section className="space-y-3 rounded-2xl border border-neutral-200/80 bg-white shadow-[0_1px_2px_rgba(0,0,0,0.03)] p-4">
               <div>
-                <p className="text-[10px] font-bold uppercase tracking-widest text-[#C46B00]">Propuesta comercial</p>
-                <h2 className="font-display text-xl font-bold uppercase text-[#262626]">Presupuesto de trabajo</h2>
+                <p className="text-[10px] font-semibold st text-[#C46B00]">Propuesta comercial</p>
+                <h2 className="font-display text-xl font-semibold text-[#262626]">Presupuesto de trabajo</h2>
               </div>
               <div className="space-y-1 text-sm text-[#262626]">
                 <p><span className="text-neutral-500">Número:</span> <strong>{service.code}</strong></p>
@@ -988,14 +988,14 @@ export function ServiceEditorPage({
                 {budgetEstimate.workDescription?.trim() && <p className="pt-1"><span className="text-neutral-500">Trabajo:</span> {budgetEstimate.workDescription}</p>}
               </div>
               <div className="border-t border-neutral-200 pt-3">
-                <p className="text-xs font-bold uppercase tracking-wide text-neutral-500">Total presupuestado</p>
-                <p className="font-display text-2xl font-bold tabular-nums text-[#262626]">
+                <p className="text-xs font-semibold text-neutral-500">Total presupuestado</p>
+                <p className="font-display text-2xl font-semibold tabular-nums text-[#262626]">
                   {formatArsMinor(budgetCalculation.totalMinor)}
                 </p>
               </div>
               {finalizationErrors.length > 0 && (
                 <div role="alert" className="space-y-1 rounded border border-red-300 bg-red-50 p-3 text-sm text-red-800">
-                  <p className="font-bold">Corregí estos datos para finalizar:</p>
+                  <p className="font-semibold">Corregí estos datos para finalizar:</p>
                   {finalizationErrors.map((error, index) => <p key={`${error.itemId ?? error.field}-${index}`}>• {error.message}</p>)}
                 </div>
               )}
@@ -1004,16 +1004,16 @@ export function ServiceEditorPage({
               type="button"
               disabled={generatingPdf}
               onClick={() => void handleGeneratePdf()}
-              className="flex min-h-12 w-full items-center justify-center gap-2 rounded-md border border-neutral-300 bg-white text-sm font-bold uppercase tracking-wide text-[#262626] active:bg-neutral-100 disabled:opacity-60"
+              className="flex min-h-12 w-full items-center justify-center gap-2 rounded-2xl border border-neutral-200/80 bg-white shadow-[0_1px_2px_rgba(0,0,0,0.03)] text-sm font-semibold text-[#262626] active:bg-neutral-100 disabled:opacity-60"
             >
               <FileText className="h-4 w-4 text-[#FF8C00]" />
               {generatingPdf ? 'Generando PDF…' : 'Vista previa del presupuesto'}
             </button>
             <SignaturePad value={service.clientSignature} onChange={handleSignatureChange} />
-            <button type="button" onClick={handleRequestFinalize} className="flex min-h-14 w-full items-center justify-center gap-2 rounded-md border-2 border-[#262626] bg-[#FF8C00] text-sm font-bold uppercase tracking-wide text-[#262626] active:bg-[#E07B00]">
+            <button type="button" onClick={handleRequestFinalize} className="flex min-h-14 w-full items-center justify-center gap-2 rounded-xl bg-[#FF8C00] text-sm font-semibold text-[#262626] active:bg-[#E07B00]">
               <CheckCircle2 className="h-5 w-5" strokeWidth={2.5} /> Finalizar presupuesto
             </button>
-            <button type="button" disabled={leavingEditor} onClick={() => void handleSaveAndBack()} className="flex min-h-12 w-full items-center justify-center gap-2 rounded-md border border-neutral-400 bg-white text-sm font-bold uppercase tracking-wide text-[#262626] active:bg-neutral-100 disabled:opacity-50">
+            <button type="button" disabled={leavingEditor} onClick={() => void handleSaveAndBack()} className="flex min-h-12 w-full items-center justify-center gap-2 rounded-xl border border-neutral-400 bg-white text-sm font-semibold text-[#262626] active:bg-neutral-100 disabled:opacity-50">
               <Save className="h-4 w-4" /> Guardar borrador y salir
             </button>
           </div>
@@ -1021,8 +1021,8 @@ export function ServiceEditorPage({
 
         {activeTab === 'cierre' && documentMode === 'mantenimiento' && (
           <div className="space-y-4">
-            <section className="bg-white border border-neutral-300 rounded-md p-4 space-y-3">
-              <h2 className="font-display font-bold text-xl uppercase text-[#262626]">
+            <section className="bg-white border border-neutral-200/80 rounded-2xl shadow-[0_1px_2px_rgba(0,0,0,0.03)] p-4 space-y-3">
+              <h2 className="font-display font-semibold text-xl text-[#262626]">
                 Resumen del servicio
               </h2>
 
@@ -1055,9 +1055,9 @@ export function ServiceEditorPage({
               </div>
             </section>
 
-            <section className="bg-white border border-neutral-300 rounded-md p-4 space-y-3">
+            <section className="bg-white border border-neutral-200/80 rounded-2xl shadow-[0_1px_2px_rgba(0,0,0,0.03)] p-4 space-y-3">
               <div>
-                <h2 className="font-display font-bold text-lg uppercase text-[#262626]">Próximo mantenimiento</h2>
+                <h2 className="font-display font-semibold text-lg text-[#262626]">Próximo mantenimiento</h2>
                 <p className="text-xs text-neutral-600">Opcional. Queda visible en el historial y en el informe.</p>
               </div>
               <div className="flex items-center gap-2">
@@ -1066,13 +1066,13 @@ export function ServiceEditorPage({
                   aria-label="Fecha del próximo mantenimiento"
                   value={service.nextMaintenanceDate ?? ''}
                   onChange={(event) => patchService((prev) => ({ ...prev, nextMaintenanceDate: event.target.value || undefined }))}
-                  className="flex-1 min-h-11 rounded border border-neutral-300 bg-[#F9F9F9] px-3 text-sm tabular-nums focus:border-[#FF8C00] focus:bg-white focus:outline-none"
+                  className="flex-1 min-h-11 rounded-xl border border-neutral-200 bg-neutral-50 px-3 text-sm tabular-nums focus:border-[#FF8C00] focus:bg-white focus:outline-none"
                 />
                 {service.nextMaintenanceDate && (
                   <button
                     type="button"
                     onClick={() => patchService((prev) => ({ ...prev, nextMaintenanceDate: undefined }))}
-                    className="min-h-11 rounded border border-neutral-300 px-3 text-xs font-bold uppercase text-neutral-600 active:bg-neutral-100"
+                    className="min-h-11 rounded-xl border border-neutral-200 px-3 text-xs font-semibold text-neutral-600 active:bg-neutral-100"
                   >
                     Quitar
                   </button>
@@ -1087,7 +1087,7 @@ export function ServiceEditorPage({
                 type="button"
                 disabled={generatingPdf}
                 onClick={() => void handleGeneratePdf()}
-                className="w-full min-h-14 rounded-md bg-[#262626] text-white font-bold text-sm uppercase tracking-wide flex items-center justify-center gap-2 border-2 border-[#262626] active:bg-neutral-700 disabled:opacity-60"
+                className="w-full min-h-14 rounded-xl bg-[#262626] text-white font-semibold text-sm flex items-center justify-center gap-2 active:bg-neutral-700 disabled:opacity-60"
               >
                 <FileText className="w-5 h-5 text-[#FF8C00]" />
                 {generatingPdf ? 'Generando informe PDF…' : 'Generar vista previa PDF'}
@@ -1096,7 +1096,7 @@ export function ServiceEditorPage({
               <button
                 type="button"
                 onClick={handleRequestFinalize}
-                className="w-full min-h-14 rounded-md bg-[#FF8C00] text-[#262626] font-bold text-sm uppercase tracking-wide flex items-center justify-center gap-2 border-2 border-[#262626] active:bg-[#E07B00]"
+                className="w-full min-h-14 rounded-xl bg-[#FF8C00] text-[#262626] font-semibold text-sm flex items-center justify-center gap-2 active:bg-[#E07B00]"
               >
                 <CheckCircle2 className="w-5 h-5" strokeWidth={2.5} />
                 Finalizar servicio
@@ -1106,7 +1106,7 @@ export function ServiceEditorPage({
                 type="button"
                 disabled={leavingEditor}
                 onClick={() => void handleSaveAndBack()}
-                className="w-full min-h-12 rounded-md bg-white text-[#262626] border border-neutral-400 font-bold text-sm uppercase tracking-wide flex items-center justify-center gap-2 active:bg-neutral-100 disabled:opacity-50"
+                className="w-full min-h-12 rounded-xl bg-white text-[#262626] border border-neutral-400 font-semibold text-sm flex items-center justify-center gap-2 active:bg-neutral-100 disabled:opacity-50"
               >
                 <Save className="w-4 h-4" />
                 Guardar borrador y salir

@@ -86,11 +86,11 @@ export function HistoryPage({ onOpenService }: HistoryPageProps) {
   return (
     <div className="min-h-screen pb-24">
       <header
-        className="sticky top-0 z-20 bg-[#262626] text-white px-4 pb-3 border-b-2 border-[#FF8C00] space-y-3"
+        className="sticky top-0 z-20 bg-[#262626] text-white px-4 pb-3 border-b border-[#FF8C00]/60 space-y-3"
         style={{ paddingTop: 'calc(0.9rem + var(--rp-safe-top))' }}
       >
         <div>
-          <h1 className="font-display font-bold text-2xl uppercase tracking-wide">Historial</h1>
+          <h1 className="font-display font-semibold text-2xl ">Historial</h1>
           <p className="text-xs text-neutral-300 tabular-nums">
             {services.length} {services.length === 1 ? 'trabajo registrado' : 'trabajos registrados'}
           </p>
@@ -122,7 +122,7 @@ export function HistoryPage({ onOpenService }: HistoryPageProps) {
                 key={value}
                 type="button"
                 onClick={() => setFilter(value)}
-                className={`min-h-10 rounded px-1 text-[11px] font-bold uppercase tracking-wide ${
+                className={`min-h-10 rounded px-1 text-[11px] font-semibold ${
                   active ? 'bg-[#FF8C00] text-[#262626]' : 'bg-[#363636] text-neutral-200'
                 }`}
               >
@@ -135,8 +135,8 @@ export function HistoryPage({ onOpenService }: HistoryPageProps) {
 
       <main className="px-4 py-4 max-w-2xl mx-auto space-y-2.5">
         {visibleServices.length === 0 ? (
-          <div className="bg-white border border-dashed border-neutral-300 rounded-md p-6 text-center space-y-2">
-            <p className="font-display font-bold text-lg uppercase text-[#262626]">
+          <div className="bg-white border border-dashed border-neutral-200 rounded-xl p-6 text-center space-y-2">
+            <p className="font-display font-semibold text-lg text-[#262626]">
               Sin resultados
             </p>
             <p className="text-sm text-neutral-600">
@@ -155,7 +155,7 @@ export function HistoryPage({ onOpenService }: HistoryPageProps) {
             return (
               <article
                 key={service.id}
-                className="bg-white border border-neutral-300 rounded-md overflow-hidden"
+                className="bg-white border border-neutral-200/80 rounded-2xl shadow-[0_1px_2px_rgba(0,0,0,0.03)] overflow-hidden"
               >
                 <button
                   type="button"
@@ -164,11 +164,11 @@ export function HistoryPage({ onOpenService }: HistoryPageProps) {
                 >
                   <div className="min-w-0 space-y-1">
                     <div className="flex items-center gap-2 flex-wrap">
-                      <span className="text-xs font-bold text-neutral-500 tabular-nums">
+                      <span className="text-xs font-semibold text-neutral-500 tabular-nums">
                         {service.code}
                       </span>
                       <span
-                        className={`px-2 py-0.5 rounded text-[10px] font-bold uppercase tracking-wide ${
+                        className={`px-2 py-0.5 rounded text-[10px] font-semibold ${
                           service.status === 'finalizado'
                             ? 'bg-[#FF8C00] text-[#262626]'
                             : 'bg-[#262626] text-white'
@@ -177,14 +177,14 @@ export function HistoryPage({ onOpenService }: HistoryPageProps) {
                         {service.status === 'finalizado' ? 'Finalizado' : 'Borrador'}
                       </span>
                     </div>
-                    <p className="font-bold text-[15px] text-[#262626] truncate">
+                    <p className="font-semibold text-[15px] text-[#262626] truncate">
                       {service.clientName || 'Sin cliente asignado'}
                     </p>
                     <p className="text-xs text-neutral-600 truncate tabular-nums">
                       {WORK_TYPE_LABELS[service.workType]} · {formatDisplayDate(service.date)}
                     </p>
                     {isBudget ? (
-                      <p className="text-[11px] font-bold text-neutral-600 tabular-nums">
+                      <p className="text-[11px] font-semibold text-neutral-600 tabular-nums">
                         {ESTIMATE_STATUS_LABELS[resolveEstimateStatus(service)]} · {formatArsMinor(estimateTotal)}
                       </p>
                     ) : (
@@ -194,7 +194,7 @@ export function HistoryPage({ onOpenService }: HistoryPageProps) {
                       </p>
                     )}
                     {service.nextMaintenanceDate && (
-                      <p className="inline-flex items-center rounded bg-[#FFF1DF] px-1.5 py-0.5 text-[10px] font-bold uppercase text-[#8A4B00] tabular-nums">
+                      <p className="inline-flex items-center rounded bg-[#FFF1DF] px-1.5 py-0.5 text-[10px] font-semibold text-[#8A4B00] tabular-nums">
                         Próximo: {formatDisplayDate(service.nextMaintenanceDate)}
                       </p>
                     )}
@@ -212,7 +212,7 @@ export function HistoryPage({ onOpenService }: HistoryPageProps) {
                   <button
                     type="button"
                     onClick={() => void handleQuickPdf(service)}
-                    className="min-h-9 px-3 rounded bg-[#262626] text-[#FF8C00] text-xs font-bold uppercase tracking-wide flex items-center gap-1.5"
+                    className="min-h-9 px-3 rounded bg-[#262626] text-[#FF8C00] text-xs font-semibold flex items-center gap-1.5"
                   >
                     <FileText className="w-3.5 h-3.5" />
                     {isBudget ? 'PDF presupuesto' : 'Generar PDF'}
@@ -221,7 +221,7 @@ export function HistoryPage({ onOpenService }: HistoryPageProps) {
                     type="button"
                     aria-label={`Eliminar servicio ${service.code}`}
                     onClick={() => setDeleteTarget(service)}
-                    className="min-h-9 px-2.5 rounded border border-red-200 bg-red-50 text-red-700 text-xs font-bold uppercase flex items-center gap-1"
+                    className="min-h-9 px-2.5 rounded border border-red-200 bg-red-50 text-red-700 text-xs font-semibold flex items-center gap-1"
                   >
                     <Trash2 className="w-3.5 h-3.5" />
                     Eliminar

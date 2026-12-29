@@ -197,12 +197,12 @@ export function ClientsPage({ onStartServiceForClient }: ClientsPageProps) {
   return (
     <div className="min-h-screen pb-24">
       <header
-        className="sticky top-0 z-20 bg-[#262626] text-white px-4 pb-3 border-b-2 border-[#FF8C00] space-y-3"
+        className="sticky top-0 z-20 bg-[#262626] text-white px-4 pb-3 border-b border-[#FF8C00]/60 space-y-3"
         style={{ paddingTop: 'calc(0.9rem + var(--rp-safe-top))' }}
       >
         <div className="flex items-center justify-between gap-2">
           <div>
-            <h1 className="font-display font-bold text-2xl uppercase tracking-wide">Clientes</h1>
+            <h1 className="font-display font-semibold text-2xl ">Clientes</h1>
             <p className="text-xs text-neutral-300 tabular-nums">
               {clients.length} {clients.length === 1 ? 'cliente registrado' : 'clientes registrados'}
             </p>
@@ -210,7 +210,7 @@ export function ClientsPage({ onStartServiceForClient }: ClientsPageProps) {
           <button
             type="button"
             onClick={openNewClient}
-            className="min-h-11 px-3.5 rounded-md bg-[#FF8C00] text-[#262626] font-bold text-xs uppercase tracking-wide flex items-center gap-1.5 active:bg-[#E07B00]"
+            className="min-h-11 px-3.5 rounded-xl bg-[#FF8C00] text-[#262626] font-semibold text-xs flex items-center gap-1.5 active:bg-[#E07B00]"
           >
             <UserPlus className="w-4 h-4" />
             Nuevo
@@ -231,9 +231,9 @@ export function ClientsPage({ onStartServiceForClient }: ClientsPageProps) {
 
       <main className="px-4 py-4 max-w-2xl mx-auto space-y-3">
         {showClientForm && (
-          <section className="bg-white border-2 border-[#FF8C00] rounded-md p-4 space-y-3">
+          <section className="bg-white border border-[#FF8C00]/50 rounded-xl p-4 space-y-3">
             <div className="flex items-center justify-between">
-              <h2 className="font-display font-bold text-lg uppercase text-[#262626]">
+              <h2 className="font-display font-semibold text-lg text-[#262626]">
                 {editingClient ? 'Editar cliente' : 'Nuevo cliente'}
               </h2>
               <button
@@ -247,41 +247,41 @@ export function ClientsPage({ onStartServiceForClient }: ClientsPageProps) {
               </button>
             </div>
 
-            {clientError && <p className="text-xs font-bold text-red-700">{clientError}</p>}
+            {clientError && <p className="text-xs font-semibold text-red-700">{clientError}</p>}
 
             <input
               type="text"
               value={cName}
               onChange={(e) => setCName(e.target.value)}
               placeholder="Nombre o razón social *"
-              className="w-full min-h-11 rounded border border-neutral-300 bg-[#F9F9F9] px-3 text-sm focus:border-[#FF8C00] focus:bg-white focus:outline-none"
+              className="w-full min-h-11 rounded-xl border border-neutral-200 bg-neutral-50 px-3 text-sm focus:border-[#FF8C00] focus:bg-white focus:outline-none"
             />
             <input
               type="tel"
               value={cPhone}
               onChange={(e) => setCPhone(e.target.value)}
               placeholder="Teléfono"
-              className="w-full min-h-11 rounded border border-neutral-300 bg-[#F9F9F9] px-3 text-sm tabular-nums focus:border-[#FF8C00] focus:bg-white focus:outline-none"
+              className="w-full min-h-11 rounded-xl border border-neutral-200 bg-neutral-50 px-3 text-sm tabular-nums focus:border-[#FF8C00] focus:bg-white focus:outline-none"
             />
             <input
               type="email"
               value={cEmail}
               onChange={(e) => setCEmail(e.target.value)}
               placeholder="Correo electrónico (opcional)"
-              className="w-full min-h-11 rounded border border-neutral-300 bg-[#F9F9F9] px-3 text-sm focus:border-[#FF8C00] focus:bg-white focus:outline-none"
+              className="w-full min-h-11 rounded-xl border border-neutral-200 bg-neutral-50 px-3 text-sm focus:border-[#FF8C00] focus:bg-white focus:outline-none"
             />
             <textarea
               rows={2}
               value={cNotes}
               onChange={(e) => setCNotes(e.target.value)}
               placeholder="Notas internas del cliente (opcional)"
-              className="w-full rounded border border-neutral-300 bg-[#F9F9F9] px-3 py-2 text-sm focus:border-[#FF8C00] focus:bg-white focus:outline-none"
+              className="w-full rounded-xl border border-neutral-200 bg-neutral-50 px-3 py-2 text-sm focus:border-[#FF8C00] focus:bg-white focus:outline-none"
             />
             <button
               type="button"
               onClick={() => void handleSaveClient()}
               disabled={operationBusy}
-              className="w-full min-h-12 rounded-md bg-[#FF8C00] text-[#262626] font-bold text-sm uppercase tracking-wide"
+              className="w-full min-h-12 rounded-xl bg-[#FF8C00] text-[#262626] font-semibold text-sm "
             >
               {operationBusy ? 'Guardando…' : editingClient ? 'Guardar cambios' : 'Crear cliente'}
             </button>
@@ -289,8 +289,8 @@ export function ClientsPage({ onStartServiceForClient }: ClientsPageProps) {
         )}
 
         {filteredClients.length === 0 ? (
-          <div className="bg-white border border-dashed border-neutral-300 rounded-md p-6 text-center space-y-2">
-            <p className="font-display font-bold text-lg uppercase text-[#262626]">
+          <div className="bg-white border border-dashed border-neutral-200 rounded-xl p-6 text-center space-y-2">
+            <p className="font-display font-semibold text-lg text-[#262626]">
               {query ? 'Sin coincidencias' : 'Aún no hay clientes'}
             </p>
             <p className="text-sm text-neutral-600">
@@ -308,7 +308,7 @@ export function ClientsPage({ onStartServiceForClient }: ClientsPageProps) {
             return (
               <section
                 key={client.id}
-                className="bg-white border border-neutral-300 rounded-md overflow-hidden"
+                className="bg-white border border-neutral-200/80 rounded-2xl shadow-[0_1px_2px_rgba(0,0,0,0.03)] overflow-hidden"
               >
                 <button
                   type="button"
@@ -316,7 +316,7 @@ export function ClientsPage({ onStartServiceForClient }: ClientsPageProps) {
                   className="w-full px-3.5 py-3 flex items-center justify-between gap-3 text-left active:bg-neutral-50"
                 >
                   <div className="min-w-0">
-                    <p className="font-bold text-[15px] text-[#262626] truncate">{client.name}</p>
+                    <p className="font-semibold text-[15px] text-[#262626] truncate">{client.name}</p>
                     <p className="text-xs text-neutral-600 flex items-center gap-3 mt-0.5 tabular-nums flex-wrap">
                       {client.phone && (
                         <span className="inline-flex items-center gap-1">
@@ -350,7 +350,7 @@ export function ClientsPage({ onStartServiceForClient }: ClientsPageProps) {
                       <button
                         type="button"
                         onClick={() => onStartServiceForClient(client, clientProps[0])}
-                        className="min-h-10 rounded bg-[#FF8C00] text-[#262626] font-bold text-xs uppercase flex items-center justify-center gap-1"
+                        className="min-h-10 rounded bg-[#FF8C00] text-[#262626] font-semibold text-xs flex items-center justify-center gap-1"
                       >
                         <PlusCircle className="w-3.5 h-3.5" />
                         Servicio
@@ -358,7 +358,7 @@ export function ClientsPage({ onStartServiceForClient }: ClientsPageProps) {
                       <button
                         type="button"
                         onClick={() => openEditClient(client)}
-                        className="min-h-10 rounded bg-[#262626] text-white font-bold text-xs uppercase flex items-center justify-center gap-1"
+                        className="min-h-10 rounded bg-[#262626] text-white font-semibold text-xs flex items-center justify-center gap-1"
                       >
                         <Pencil className="w-3.5 h-3.5" />
                         Editar
@@ -369,7 +369,7 @@ export function ClientsPage({ onStartServiceForClient }: ClientsPageProps) {
                           setDeleteError(null);
                           setDeleteClientTarget(client);
                         }}
-                        className="min-h-10 rounded border border-red-200 bg-red-50 text-red-700 font-bold text-xs uppercase flex items-center justify-center gap-1"
+                        className="min-h-10 rounded border border-red-200 bg-red-50 text-red-700 font-semibold text-xs flex items-center justify-center gap-1"
                       >
                         <Trash2 className="w-3.5 h-3.5" />
                         Borrar
@@ -379,14 +379,14 @@ export function ClientsPage({ onStartServiceForClient }: ClientsPageProps) {
                     {/* Propiedades del cliente */}
                     <div className="pt-2 border-t border-neutral-200 space-y-2">
                       <div className="flex items-center justify-between">
-                        <h3 className="text-xs font-bold uppercase tracking-wide text-neutral-600 flex items-center gap-1.5">
+                        <h3 className="text-xs font-semibold text-neutral-600 flex items-center gap-1.5">
                           <MapPin className="w-3.5 h-3.5 text-[#FF8C00]" />
                           Propiedades / ubicaciones
                         </h3>
                         <button
                           type="button"
                           onClick={() => openNewProperty(client.id)}
-                          className="text-xs font-bold uppercase text-[#262626] inline-flex items-center gap-1 underline decoration-[#FF8C00] decoration-2"
+                          className="text-xs font-semibold text-[#262626] inline-flex items-center gap-1 underline decoration-[#FF8C00] decoration-2"
                         >
                           <Plus className="w-3.5 h-3.5" />
                           Agregar
@@ -394,28 +394,28 @@ export function ClientsPage({ onStartServiceForClient }: ClientsPageProps) {
                       </div>
 
                       {propClientId === client.id && (
-                        <div className="bg-white border-2 border-[#FF8C00] rounded p-3 space-y-2">
-                          {propertyError && <p role="alert" className="text-xs font-bold text-red-700">{propertyError}</p>}
+                        <div className="bg-white border border-[#FF8C00]/50 rounded p-3 space-y-2">
+                          {propertyError && <p role="alert" className="text-xs font-semibold text-red-700">{propertyError}</p>}
                           <input
                             type="text"
                             value={pLabel}
                             onChange={(e) => setPLabel(e.target.value)}
                             placeholder="Nombre (ej: Casa, Parque norte)"
-                            className="w-full min-h-10 rounded border border-neutral-300 px-2.5 text-sm"
+                            className="w-full min-h-10 rounded-xl border border-neutral-200 px-2.5 text-sm"
                           />
                           <input
                             type="text"
                             value={pAddress}
                             onChange={(e) => setPAddress(e.target.value)}
                             placeholder="Dirección *"
-                            className="w-full min-h-10 rounded border border-neutral-300 px-2.5 text-sm"
+                            className="w-full min-h-10 rounded-xl border border-neutral-200 px-2.5 text-sm"
                           />
                           <input
                             type="text"
                             value={pLocality}
                             onChange={(e) => setPLocality(e.target.value)}
                             placeholder="Localidad"
-                            className="w-full min-h-10 rounded border border-neutral-300 px-2.5 text-sm"
+                            className="w-full min-h-10 rounded-xl border border-neutral-200 px-2.5 text-sm"
                           />
                           <div className="flex gap-2">
                             <button
@@ -425,7 +425,7 @@ export function ClientsPage({ onStartServiceForClient }: ClientsPageProps) {
                                 setPropClientId(null);
                                 setEditingProp(null);
                               }}
-                              className="flex-1 min-h-10 rounded border border-neutral-300 bg-white text-xs font-bold uppercase"
+                              className="flex-1 min-h-10 rounded-xl border border-neutral-200 bg-white text-xs font-semibold "
                             >
                               Cancelar
                             </button>
@@ -433,7 +433,7 @@ export function ClientsPage({ onStartServiceForClient }: ClientsPageProps) {
                               type="button"
                               onClick={() => void handleSaveProperty()}
                               disabled={operationBusy}
-                              className="flex-1 min-h-10 rounded bg-[#FF8C00] text-[#262626] text-xs font-bold uppercase"
+                              className="flex-1 min-h-10 rounded bg-[#FF8C00] text-[#262626] text-xs font-semibold "
                             >
                               {operationBusy ? 'Guardando…' : 'Guardar'}
                             </button>
@@ -452,7 +452,7 @@ export function ClientsPage({ onStartServiceForClient }: ClientsPageProps) {
                             className="bg-white border border-neutral-200 rounded p-2.5 flex items-center justify-between gap-2"
                           >
                             <div className="min-w-0">
-                              <p className="text-xs font-bold text-[#262626] truncate">
+                              <p className="text-xs font-semibold text-[#262626] truncate">
                                 {prop.label}
                               </p>
                               <p className="text-xs text-neutral-600 truncate">

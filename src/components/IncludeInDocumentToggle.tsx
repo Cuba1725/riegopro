@@ -24,7 +24,7 @@ export function IncludeInDocumentToggle({
         aria-label={label}
         disabled={disabled}
         onClick={() => onChange(!included)}
-        className={`inline-flex min-h-9 items-center gap-2 rounded border px-2.5 font-bold transition-colors focus:outline-none focus:ring-2 focus:ring-[#FF8C00] disabled:cursor-not-allowed disabled:opacity-60 ${compact ? 'text-[10px]' : 'text-xs'} ${included ? 'border-[#262626] bg-[#262626] text-[#FF8C00]' : 'border-neutral-300 bg-[#F4F4F4] text-neutral-700'}`}
+        className={`inline-flex min-h-9 items-center gap-2 rounded border px-2.5 font-semibold transition-colors focus:outline-none focus:ring-2 focus:ring-[#FF8C00] disabled:cursor-not-allowed disabled:opacity-60 ${compact ? 'text-[10px]' : 'text-xs'} ${included ? 'border-[#262626] bg-[#262626] text-[#FF8C00]' : 'border-neutral-200 bg-[#F4F4F4] text-neutral-700'}`}
       >
         <span
           aria-hidden="true"

@@ -40,7 +40,7 @@ export function SectorsSection({
   };
 
   return (
-    <section className="bg-white border border-neutral-300 rounded-md overflow-hidden">
+    <section className="bg-white border border-neutral-200/80 rounded-2xl shadow-[0_1px_2px_rgba(0,0,0,0.03)] overflow-hidden">
       <button
         type="button"
         onClick={onToggle}
@@ -51,20 +51,20 @@ export function SectorsSection({
       >
         <div className="flex items-center gap-2.5 min-w-0">
           <span
-            className={`w-7 h-7 rounded shrink-0 flex items-center justify-center font-display font-bold text-base ${
+            className={`w-7 h-7 rounded shrink-0 flex items-center justify-center font-display font-semibold text-base ${
               isOpen ? 'bg-[#FF8C00] text-[#262626]' : 'bg-[#262626] text-white'
             }`}
           >
             E
           </span>
-          <span className="font-display font-bold text-lg uppercase tracking-wide truncate">
+          <span className="font-display font-semibold text-lg truncate">
             Sectores
           </span>
         </div>
 
         <div className="flex items-center gap-2 shrink-0">
           <span
-            className={`px-2 py-0.5 rounded text-xs font-bold tabular-nums ${
+            className={`px-2 py-0.5 rounded text-xs font-semibold tabular-nums ${
               isOpen ? 'bg-neutral-700 text-neutral-100' : 'bg-[#F4F4F4] text-[#262626]'
             }`}
           >
@@ -88,7 +88,7 @@ export function SectorsSection({
             />
           )}
           {sectors.length === 0 ? (
-            <div className="rounded border border-dashed border-neutral-300 bg-[#F4F4F4] p-4 text-center text-sm text-neutral-600">
+            <div className="rounded border border-dashed border-neutral-200 bg-[#F4F4F4] p-4 text-center text-sm text-neutral-600">
               No hay sectores cargados todavía. Agrega cada sector del sistema para registrar
               activación, presión, caudal y uniformidad.
             </div>
@@ -96,10 +96,10 @@ export function SectorsSection({
             sectors.map((sector, idx) => (
               <div
                 key={sector.id}
-                className="rounded-md border border-neutral-300 bg-[#FAFAFA] p-3 space-y-3"
+                className="rounded-2xl border border-neutral-200 bg-[#FAFAFA] p-3 space-y-3"
               >
                 <div className="flex items-center gap-2">
-                  <span className="px-2 py-1 rounded bg-[#262626] text-[#FF8C00] font-display font-bold text-sm tabular-nums shrink-0">
+                  <span className="px-2 py-1 rounded bg-[#262626] text-[#FF8C00] font-display font-semibold text-sm tabular-nums shrink-0">
                     #{idx + 1}
                   </span>
                   <input
@@ -108,7 +108,7 @@ export function SectorsSection({
                     value={sector.nameOrNumber}
                     onChange={(e) => updateSector(sector.id, { nameOrNumber: e.target.value })}
                     placeholder="Nombre o número del sector"
-                    className="flex-1 min-h-11 rounded border border-neutral-300 bg-white px-3 text-sm font-bold text-[#262626] focus:border-[#FF8C00] focus:outline-none"
+                    className="flex-1 min-h-11 rounded-xl border border-neutral-200 bg-white px-3 text-sm font-semibold text-[#262626] focus:border-[#FF8C00] focus:outline-none"
                   />
                   {!disabled && (
                     <button
@@ -139,7 +139,7 @@ export function SectorsSection({
                 )}
 
                 <div className="space-y-1.5">
-                  <label className="block text-xs font-bold uppercase tracking-wide text-neutral-600">
+                  <label className="block text-xs font-semibold text-neutral-600">
                     Activación
                   </label>
                   <StatusSelector
@@ -152,7 +152,7 @@ export function SectorsSection({
                 </div>
 
                 <div className="space-y-1.5">
-                  <label className="block text-xs font-bold uppercase tracking-wide text-neutral-600">
+                  <label className="block text-xs font-semibold text-neutral-600">
                     Funcionamiento
                   </label>
                   <StatusSelector
@@ -166,7 +166,7 @@ export function SectorsSection({
 
                 <div className="grid grid-cols-2 gap-2.5">
                   <div>
-                    <label className="block text-xs font-bold uppercase tracking-wide text-neutral-600 mb-1">
+                    <label className="block text-xs font-semibold text-neutral-600 mb-1">
                       Presión
                     </label>
                     <input
@@ -175,11 +175,11 @@ export function SectorsSection({
                       value={sector.pressure}
                       onChange={(e) => updateSector(sector.id, { pressure: e.target.value })}
                       placeholder="Ej: 2.8 bar"
-                      className="w-full min-h-11 rounded border border-neutral-300 bg-white px-3 text-sm tabular-nums text-[#262626] focus:border-[#FF8C00] focus:outline-none"
+                      className="w-full min-h-11 rounded-xl border border-neutral-200 bg-white px-3 text-sm tabular-nums text-[#262626] focus:border-[#FF8C00] focus:outline-none"
                     />
                   </div>
                   <div>
-                    <label className="block text-xs font-bold uppercase tracking-wide text-neutral-600 mb-1">
+                    <label className="block text-xs font-semibold text-neutral-600 mb-1">
                       Caudal
                     </label>
                     <input
@@ -188,13 +188,13 @@ export function SectorsSection({
                       value={sector.flow}
                       onChange={(e) => updateSector(sector.id, { flow: e.target.value })}
                       placeholder="Ej: 18 l/min"
-                      className="w-full min-h-11 rounded border border-neutral-300 bg-white px-3 text-sm tabular-nums text-[#262626] focus:border-[#FF8C00] focus:outline-none"
+                      className="w-full min-h-11 rounded-xl border border-neutral-200 bg-white px-3 text-sm tabular-nums text-[#262626] focus:border-[#FF8C00] focus:outline-none"
                     />
                   </div>
                 </div>
 
                 <div className="space-y-1.5">
-                  <label className="block text-xs font-bold uppercase tracking-wide text-neutral-600">
+                  <label className="block text-xs font-semibold text-neutral-600">
                     Uniformidad
                   </label>
                   <StatusSelector
@@ -207,7 +207,7 @@ export function SectorsSection({
                 </div>
 
                 <div>
-                  <label className="block text-xs font-bold uppercase tracking-wide text-neutral-600 mb-1">
+                  <label className="block text-xs font-semibold text-neutral-600 mb-1">
                     Observaciones y anomalías
                   </label>
                   <textarea
@@ -216,7 +216,7 @@ export function SectorsSection({
                     value={sector.observations}
                     onChange={(e) => updateSector(sector.id, { observations: e.target.value })}
                     placeholder="Detalles técnicos del sector..."
-                    className="w-full rounded border border-neutral-300 bg-white px-3 py-2 text-sm text-[#262626] focus:border-[#FF8C00] focus:outline-none"
+                    className="w-full rounded-xl border border-neutral-200 bg-white px-3 py-2 text-sm text-[#262626] focus:border-[#FF8C00] focus:outline-none"
                   />
                 </div>
               </div>
@@ -227,7 +227,7 @@ export function SectorsSection({
             <button
               type="button"
               onClick={addSector}
-              className="w-full min-h-12 rounded-md border-2 border-[#262626] bg-[#FF8C00] text-[#262626] font-bold text-sm uppercase tracking-wide flex items-center justify-center gap-2 active:bg-[#E07B00]"
+              className="w-full min-h-12 rounded-xl bg-[#FF8C00] text-[#262626] font-semibold text-sm flex items-center justify-center gap-2 active:bg-[#E07B00]"
             >
               <Plus className="w-5 h-5" strokeWidth={2.5} />
               Agregar sector

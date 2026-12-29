@@ -19,7 +19,7 @@ export function BrandLogo({ compact = false, onDark = true }: BrandLogoProps) {
       />
       <div className="leading-none">
         <span
-          className={`font-display font-bold tracking-tight uppercase ${
+          className={`font-display font-semibold tracking-tight ${
             compact ? 'text-[22px]' : 'text-[26px]'
           } ${onDark ? 'text-white' : 'text-[#262626]'}`}
         >
@@ -27,7 +27,7 @@ export function BrandLogo({ compact = false, onDark = true }: BrandLogoProps) {
         </span>
         {!compact && (
           <p
-            className={`text-[10px] font-medium uppercase tracking-[0.14em] mt-0.5 ${
+            className={`text-[10px] font-medium mt-0.5 ${
               onDark ? 'text-neutral-300' : 'text-neutral-600'
             }`}
           >

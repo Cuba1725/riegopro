@@ -149,13 +149,13 @@ export function ServiceDetailPage({
   if (!service) {
     return (
       <div className="min-h-screen flex flex-col items-center justify-center bg-[#F4F4F4] p-6 space-y-4">
-        <p className="font-display font-bold text-xl uppercase text-[#262626]">
+        <p className="font-display font-semibold text-xl text-[#262626]">
           Servicio no encontrado
         </p>
         <button
           type="button"
           onClick={onBack}
-          className="min-h-12 px-6 rounded bg-[#262626] text-white font-bold text-sm uppercase"
+          className="min-h-12 px-6 rounded bg-[#262626] text-white font-semibold text-sm "
         >
           Volver
         </button>
@@ -168,7 +168,7 @@ export function ServiceDetailPage({
   return (
     <div className="min-h-screen bg-[#F4F4F4] pb-24">
       <header
-        className="sticky top-0 z-20 bg-[#262626] text-white px-3 py-3 border-b-2 border-[#FF8C00] flex items-center justify-between gap-2"
+        className="sticky top-0 z-20 bg-[#262626] text-white px-3 py-3 border-b border-[#FF8C00]/60 flex items-center justify-between gap-2"
         style={{ paddingTop: 'calc(0.75rem + var(--rp-safe-top))' }}
       >
         <div className="flex items-center gap-2 min-w-0">
@@ -182,10 +182,10 @@ export function ServiceDetailPage({
           </button>
           <div className="min-w-0">
             <div className="flex items-center gap-2">
-              <h1 className="font-display font-bold text-lg uppercase tabular-nums">
+              <h1 className="font-display font-semibold text-lg tabular-nums">
                 {service.code}
               </h1>
-              <span className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded bg-[#FF8C00] text-[#262626] text-[10px] font-bold uppercase">
+              <span className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded bg-[#FF8C00] text-[#262626] text-[10px] font-semibold ">
                 <Lock className="w-3 h-3" />
                 Finalizado
               </span>
@@ -212,7 +212,7 @@ export function ServiceDetailPage({
             type="button"
             disabled={generatingPdf}
             onClick={() => void handleGeneratePdf()}
-            className="w-full min-h-14 rounded-md bg-[#FF8C00] text-[#262626] border-2 border-[#262626] font-bold text-sm uppercase tracking-wide flex items-center justify-center gap-2 active:bg-[#E07B00]"
+            className="w-full min-h-14 rounded-xl bg-[#FF8C00] text-[#262626] font-semibold text-sm flex items-center justify-center gap-2 active:bg-[#E07B00]"
           >
             <FileText className="w-5 h-5" />
             {generatingPdf
@@ -226,7 +226,7 @@ export function ServiceDetailPage({
             <button
               type="button"
               onClick={() => void handleDuplicate()}
-              className="min-h-11 rounded-md bg-white border border-neutral-400 text-[#262626] font-bold text-xs uppercase tracking-wide flex items-center justify-center gap-1.5 active:bg-neutral-100"
+              className="min-h-11 rounded-xl bg-white border border-neutral-400 text-[#262626] font-semibold text-xs flex items-center justify-center gap-1.5 active:bg-neutral-100"
             >
               <Copy className="w-4 h-4" />
               Duplicar servicio
@@ -234,7 +234,7 @@ export function ServiceDetailPage({
             <button
               type="button"
               onClick={() => setConfirmReopen(true)}
-              className="min-h-11 rounded-md bg-[#262626] text-white font-bold text-xs uppercase tracking-wide flex items-center justify-center gap-1.5 active:bg-neutral-700"
+              className="min-h-11 rounded-xl bg-[#262626] text-white font-semibold text-xs flex items-center justify-center gap-1.5 active:bg-neutral-700"
             >
               <FileEdit className="w-4 h-4 text-[#FF8C00]" />
               Reabrir borrador
@@ -243,8 +243,8 @@ export function ServiceDetailPage({
         </div>
 
         {/* Datos generales */}
-        <section className="bg-white border border-neutral-300 rounded-md p-3.5 space-y-1.5 text-sm">
-          <h2 className="font-display font-bold text-lg uppercase text-[#262626] border-b border-neutral-200 pb-1.5 mb-2">
+        <section className="bg-white border border-neutral-200/80 rounded-2xl shadow-[0_1px_2px_rgba(0,0,0,0.03)] p-3.5 space-y-1.5 text-sm">
+          <h2 className="font-display font-semibold text-lg text-[#262626] border-b border-neutral-200 pb-1.5 mb-2">
             Datos de la intervención
           </h2>
           <p>
@@ -274,10 +274,10 @@ export function ServiceDetailPage({
           const history = service.estimateStatusHistory ?? [];
           return (
             <>
-              <section className="bg-white border border-neutral-300 rounded-md p-3.5 space-y-3">
+              <section className="bg-white border border-neutral-200/80 rounded-2xl shadow-[0_1px_2px_rgba(0,0,0,0.03)] p-3.5 space-y-3">
                 <div className="flex items-start justify-between gap-2">
-                  <h2 className="font-display font-bold text-lg uppercase text-[#262626]">Estado del presupuesto</h2>
-                  <span className="rounded bg-[#FF8C00] px-2 py-0.5 text-[10px] font-bold uppercase text-[#262626]">
+                  <h2 className="font-display font-semibold text-lg text-[#262626]">Estado del presupuesto</h2>
+                  <span className="rounded bg-[#FF8C00] px-2 py-0.5 text-[10px] font-semibold text-[#262626]">
                     {ESTIMATE_STATUS_LABELS[status]}
                   </span>
                 </div>
@@ -288,10 +288,10 @@ export function ServiceDetailPage({
                       type="button"
                       disabled={statusBusy}
                       onClick={() => void handleEstimateStatusChange(option.value)}
-                      className={`min-h-10 rounded border px-2 text-[11px] font-bold uppercase ${
+                      className={`min-h-10 rounded border px-2 text-[11px] font-semibold ${
                         status === option.value
                           ? 'border-[#262626] bg-[#262626] text-[#FF8C00]'
-                          : 'border-neutral-300 bg-[#F4F4F4] text-[#262626] active:bg-neutral-200'
+                          : 'border-neutral-200 bg-[#F4F4F4] text-[#262626] active:bg-neutral-200'
                       } disabled:opacity-60`}
                     >
                       {option.label}
@@ -307,7 +307,7 @@ export function ServiceDetailPage({
                   <button
                     type="button"
                     onClick={() => setConfirmConvert(true)}
-                    className="flex min-h-11 w-full items-center justify-center gap-2 rounded-md border border-[#262626] bg-[#262626] px-3 text-xs font-bold uppercase text-[#FF8C00] active:bg-neutral-700"
+                    className="flex min-h-11 w-full items-center justify-center gap-2 rounded-xl border border-[#262626] bg-[#262626] px-3 text-xs font-semibold text-[#FF8C00] active:bg-neutral-700"
                   >
                     <CheckCircle2 className="w-4 h-4" />
                     Crear servicio de mantenimiento desde este presupuesto
@@ -315,8 +315,8 @@ export function ServiceDetailPage({
                 )}
               </section>
 
-              <section className="bg-white border border-neutral-300 rounded-md p-3.5 space-y-3 text-sm">
-                <h2 className="font-display font-bold text-lg uppercase text-[#262626] border-b border-neutral-200 pb-1.5">
+              <section className="bg-white border border-neutral-200/80 rounded-2xl shadow-[0_1px_2px_rgba(0,0,0,0.03)] p-3.5 space-y-3 text-sm">
+                <h2 className="font-display font-semibold text-lg text-[#262626] border-b border-neutral-200 pb-1.5">
                   Detalle del presupuesto
                 </h2>
                 {estimate.workDescription?.trim() && (
@@ -331,12 +331,12 @@ export function ServiceDetailPage({
                       return (
                         <div key={item.id} className="py-2 flex items-start justify-between gap-3">
                           <div className="min-w-0">
-                            <p className="font-bold text-[#262626]">{item.description || '—'}</p>
+                            <p className="font-semibold text-[#262626]">{item.description || '—'}</p>
                             <p className="text-xs text-neutral-500">
                               {item.kind === 'material' ? 'Material' : 'Trabajo'} · {item.quantity} {item.unit}
                             </p>
                           </div>
-                          <span className="font-bold tabular-nums whitespace-nowrap text-[#262626]">
+                          <span className="font-semibold tabular-nums whitespace-nowrap text-[#262626]">
                             {formatArsMinor(line?.subtotalMinor ?? 0)}
                           </span>
                         </div>
@@ -347,10 +347,10 @@ export function ServiceDetailPage({
                       return (
                         <div key={item.id} className="py-2 flex items-start justify-between gap-3">
                           <div className="min-w-0">
-                            <p className="font-bold text-[#262626]">{item.description || '—'}</p>
+                            <p className="font-semibold text-[#262626]">{item.description || '—'}</p>
                             <p className="text-xs text-neutral-500">Mano de obra</p>
                           </div>
-                          <span className="font-bold tabular-nums whitespace-nowrap text-[#262626]">
+                          <span className="font-semibold tabular-nums whitespace-nowrap text-[#262626]">
                             {formatArsMinor(line?.subtotalMinor ?? 0)}
                           </span>
                         </div>
@@ -367,13 +367,13 @@ export function ServiceDetailPage({
                       <dd>{formatArsMinor(calculation.taxMinor)}</dd>
                     </div>
                   )}
-                  <div className="flex justify-between gap-3 border-t border-neutral-200 pt-2 text-base font-bold">
+                  <div className="flex justify-between gap-3 border-t border-neutral-200 pt-2 text-base font-semibold">
                     <dt>Total</dt><dd>{formatArsMinor(calculation.totalMinor)}</dd>
                   </div>
                   {calculation.advanceMinor > 0 && (
                     <>
                       <div className="flex justify-between gap-3"><dt className="text-neutral-600">Seña / anticipo</dt><dd>− {formatArsMinor(calculation.advanceMinor)}</dd></div>
-                      <div className="flex justify-between gap-3 font-bold"><dt>Saldo a abonar</dt><dd>{formatArsMinor(calculation.balanceMinor)}</dd></div>
+                      <div className="flex justify-between gap-3 font-semibold"><dt>Saldo a abonar</dt><dd>{formatArsMinor(calculation.balanceMinor)}</dd></div>
                     </>
                   )}
                 </dl>
@@ -391,21 +391,21 @@ export function ServiceDetailPage({
           );
         })()}
 
-        <section className="bg-white border border-neutral-300 rounded-md p-3.5 space-y-2">
-          <h2 className="font-display font-bold text-lg uppercase text-[#262626]">Próximo mantenimiento</h2>
+        <section className="bg-white border border-neutral-200/80 rounded-2xl shadow-[0_1px_2px_rgba(0,0,0,0.03)] p-3.5 space-y-2">
+          <h2 className="font-display font-semibold text-lg text-[#262626]">Próximo mantenimiento</h2>
           <div className="flex items-center gap-2">
             <input
               type="date"
               aria-label="Fecha del próximo mantenimiento"
               value={service.nextMaintenanceDate ?? ''}
               onChange={(event) => void handleNextMaintenanceChange(event.target.value)}
-              className="flex-1 min-h-11 rounded border border-neutral-300 bg-[#F9F9F9] px-3 text-sm tabular-nums focus:border-[#FF8C00] focus:bg-white focus:outline-none"
+              className="flex-1 min-h-11 rounded-xl border border-neutral-200 bg-neutral-50 px-3 text-sm tabular-nums focus:border-[#FF8C00] focus:bg-white focus:outline-none"
             />
             {service.nextMaintenanceDate && (
               <button
                 type="button"
                 onClick={() => void handleNextMaintenanceChange('')}
-                className="min-h-11 rounded border border-neutral-300 px-3 text-xs font-bold uppercase text-neutral-600 active:bg-neutral-100"
+                className="min-h-11 rounded-xl border border-neutral-200 px-3 text-xs font-semibold text-neutral-600 active:bg-neutral-100"
               >
                 Quitar
               </button>
@@ -414,9 +414,9 @@ export function ServiceDetailPage({
         </section>
 
         {service.clientSignature?.dataUrl && (
-          <section className="bg-white border border-neutral-300 rounded-md p-3.5 space-y-2">
-            <h2 className="font-display font-bold text-lg uppercase text-[#262626]">Conformidad del cliente</h2>
-            <img src={service.clientSignature.dataUrl} alt="Firma del cliente" className="h-28 w-full max-w-xs rounded border border-neutral-200 bg-white object-contain" />
+          <section className="bg-white border border-neutral-200/80 rounded-2xl shadow-[0_1px_2px_rgba(0,0,0,0.03)] p-3.5 space-y-2">
+            <h2 className="font-display font-semibold text-lg text-[#262626]">Conformidad del cliente</h2>
+            <img src={service.clientSignature.dataUrl} alt="Firma del cliente" className="h-28 w-full max-w-xs rounded-xl border border-neutral-200 bg-white object-contain" />
             <p className="text-xs text-neutral-600">
               {service.clientSignature.signerName || 'Cliente'} · {formatDisplayDate(service.clientSignature.signedAt.slice(0, 10))}
             </p>
@@ -426,22 +426,22 @@ export function ServiceDetailPage({
         {/* Métricas */}
         <section className="space-y-2" aria-label="Resumen del checklist">
           <ChecklistStatusSummary counts={summary} />
-          <p className="text-right text-xs font-bold text-neutral-600 tabular-nums">
+          <p className="text-right text-xs font-semibold text-neutral-600 tabular-nums">
             Progreso revisado: {summary.reviewed}/{summary.total} · {summary.percentReviewed}%
           </p>
         </section>
 
         {/* Checklist resumen */}
-        <section className="bg-white border border-neutral-300 rounded-md overflow-hidden">
+        <section className="bg-white border border-neutral-200/80 rounded-2xl shadow-[0_1px_2px_rgba(0,0,0,0.03)] overflow-hidden">
           <div className="bg-[#262626] text-white px-3.5 py-2.5">
-            <h2 className="font-display font-bold text-lg uppercase">Checklist técnico</h2>
+            <h2 className="font-display font-semibold text-lg ">Checklist técnico</h2>
           </div>
           <div className="divide-y divide-neutral-200">
             {service.checklist.map((cat) => {
               const categoryStats = computeCategoryStats(cat);
               return (
                 <div key={cat.key} className="p-3 space-y-2">
-                  <p className="font-display font-bold text-base uppercase text-[#262626]">
+                  <p className="font-display font-semibold text-base text-[#262626]">
                     {cat.key}. {cat.title} · {categoryStats.reviewed}/{categoryStats.total}
                   </p>
                   <ChecklistStatusSummary
@@ -471,15 +471,15 @@ export function ServiceDetailPage({
 
             {service.sectors.length > 0 && (
               <div className="p-3 space-y-2">
-                <p className="font-display font-bold text-base uppercase text-[#262626]">
+                <p className="font-display font-semibold text-base text-[#262626]">
                   E. Sectores ({service.sectors.length})
                 </p>
                 {service.sectors.map((s) => (
                   <div
                     key={s.id}
-                    className="rounded border border-neutral-200 bg-[#FAFAFA] p-2.5 text-xs space-y-1"
+                    className="rounded-xl border border-neutral-200 bg-[#FAFAFA] p-2.5 text-xs space-y-1"
                   >
-                    <p className="font-bold text-sm text-[#262626]">{s.nameOrNumber}</p>
+                    <p className="font-semibold text-sm text-[#262626]">{s.nameOrNumber}</p>
                     <p className="text-neutral-600 tabular-nums">
                       Presión: {s.pressure || '—'} · Caudal: {s.flow || '—'}
                     </p>
@@ -500,8 +500,8 @@ export function ServiceDetailPage({
         </section>
 
         {/* Diagnóstico */}
-        <section className="bg-white border border-neutral-300 rounded-md p-3.5 space-y-3 text-sm">
-          <h2 className="font-display font-bold text-lg uppercase text-[#262626] border-b border-neutral-200 pb-1.5">
+        <section className="bg-white border border-neutral-200/80 rounded-2xl shadow-[0_1px_2px_rgba(0,0,0,0.03)] p-3.5 space-y-3 text-sm">
+          <h2 className="font-display font-semibold text-lg text-[#262626] border-b border-neutral-200 pb-1.5">
             Diagnóstico y observaciones
           </h2>
           {(
@@ -514,7 +514,7 @@ export function ServiceDetailPage({
             ] as const
           ).map(([label, text]) => (
             <div key={label}>
-              <p className="text-xs font-bold uppercase tracking-wide text-neutral-500">{label}</p>
+              <p className="text-xs font-semibold text-neutral-500">{label}</p>
               <p className="text-[#262626] whitespace-pre-wrap mt-0.5">
                 {text.trim() || 'Sin observaciones registradas.'}
               </p>
@@ -523,8 +523,8 @@ export function ServiceDetailPage({
         </section>
 
         {/* Materiales */}
-        <section className="bg-white border border-neutral-300 rounded-md p-3.5 space-y-2 text-sm">
-          <h2 className="font-display font-bold text-lg uppercase text-[#262626] border-b border-neutral-200 pb-1.5">
+        <section className="bg-white border border-neutral-200/80 rounded-2xl shadow-[0_1px_2px_rgba(0,0,0,0.03)] p-3.5 space-y-2 text-sm">
+          <h2 className="font-display font-semibold text-lg text-[#262626] border-b border-neutral-200 pb-1.5">
             Materiales utilizados ({service.materials.length})
           </h2>
           {service.materials.length === 0 ? (
@@ -534,10 +534,10 @@ export function ServiceDetailPage({
               {service.materials.map((m) => (
                 <div key={m.id} className="py-2 flex items-start justify-between gap-3">
                   <div>
-                    <p className="font-bold text-[#262626]">{m.description}</p>
+                    <p className="font-semibold text-[#262626]">{m.description}</p>
                     {m.observation && <p className="text-xs text-neutral-600">{m.observation}</p>}
                   </div>
-                  <span className="font-bold tabular-nums text-[#262626] whitespace-nowrap">
+                  <span className="font-semibold tabular-nums text-[#262626] whitespace-nowrap">
                     {m.quantity} {m.unit}
                   </span>
                 </div>
@@ -549,7 +549,7 @@ export function ServiceDetailPage({
         {/* Fotos */}
         {photos.length > 0 && (
           <section className="space-y-2">
-            <h2 className="font-display font-bold text-lg uppercase text-[#262626]">
+            <h2 className="font-display font-semibold text-lg text-[#262626]">
               Fotografías ({photos.length})
             </h2>
             <PhotosSection

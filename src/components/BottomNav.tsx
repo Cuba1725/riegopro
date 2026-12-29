@@ -13,7 +13,7 @@ export function BottomNav({ currentView, onNavigate, onNewService }: BottomNavPr
   const isHistory = currentView === 'history' || currentView === 'service-detail';
 
   const itemClass = (active: boolean) =>
-    `flex flex-col items-center justify-center gap-1 flex-1 min-h-[60px] text-[11px] font-medium tracking-wide transition-colors ${
+    `flex flex-col items-center justify-center gap-1 flex-1 min-h-[60px] text-[11px] font-medium transition-colors ${
       active
         ? 'text-[#FF8C00]'
         : 'text-neutral-300 active:text-white'
@@ -22,7 +22,7 @@ export function BottomNav({ currentView, onNavigate, onNewService }: BottomNavPr
   return (
     <nav
       aria-label="Navegación principal"
-      className="no-print fixed bottom-0 inset-x-0 z-30 bg-[#262626] border-t-2 border-[#FF8C00] flex items-stretch"
+      className="no-print fixed bottom-0 inset-x-0 z-30 bg-[#262626] border-t border-neutral-700 flex items-stretch"
       style={{ paddingBottom: 'var(--rp-safe-bottom)' }}
     >
       <button type="button" className={itemClass(isHome)} onClick={() => onNavigate('home')}>
@@ -32,7 +32,7 @@ export function BottomNav({ currentView, onNavigate, onNewService }: BottomNavPr
 
       <button
         type="button"
-        className="flex flex-col items-center justify-center gap-1 flex-1 min-h-[60px] text-[11px] font-bold tracking-wide text-[#262626] bg-[#FF8C00] active:bg-[#E07B00]"
+        className="flex flex-col items-center justify-center gap-1 flex-1 min-h-[60px] text-[11px] font-semibold text-[#262626] bg-[#FF8C00] active:bg-[#E07B00]"
         onClick={onNewService}
       >
         <PlusCircle className="w-5 h-5" strokeWidth={2.5} />

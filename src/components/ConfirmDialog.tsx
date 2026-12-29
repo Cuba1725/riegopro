@@ -52,10 +52,10 @@ export function ConfirmDialog({
         }
       }}
     >
-      <div className="bg-[#262626] text-white px-4 py-3 flex items-center justify-between border-b-2 border-[#FF8C00]">
+      <div className="bg-[#262626] text-white px-4 py-3 flex items-center justify-between border-b border-[#FF8C00]/70">
         <div className="flex items-center gap-2">
           {destructive && <AlertTriangle className="w-5 h-5 text-[#FF8C00] shrink-0" />}
-          <h3 className="font-display text-lg uppercase tracking-wide font-bold">{title}</h3>
+          <h3 className="font-display text-lg font-semibold">{title}</h3>
         </div>
         <button
           type="button"
@@ -76,7 +76,7 @@ export function ConfirmDialog({
           type="button"
           onClick={onCancel}
           disabled={busy}
-          className="flex-1 min-h-12 rounded-md border-2 border-[#262626] bg-white text-[#262626] font-bold text-sm uppercase tracking-wide active:bg-neutral-100"
+          className="flex-1 min-h-12 rounded-xl border border-neutral-200 bg-white text-[#262626] font-semibold text-sm active:bg-neutral-100"
         >
           {cancelLabel}
         </button>
@@ -84,7 +84,7 @@ export function ConfirmDialog({
           type="button"
           onClick={onConfirm}
           disabled={busy}
-          className={`flex-1 min-h-12 rounded-md font-bold text-sm uppercase tracking-wide disabled:opacity-60 ${
+          className={`flex-1 min-h-12 rounded-xl font-semibold text-sm disabled:opacity-60 ${
             destructive
               ? 'bg-red-700 text-white active:bg-red-800'
               : 'bg-[#FF8C00] text-[#262626] active:bg-[#E07B00]'

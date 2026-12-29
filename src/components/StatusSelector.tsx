@@ -24,7 +24,7 @@ export function StatusSelector({
       value={value}
       disabled={disabled}
       onChange={(event) => onChange(event.target.value as CheckStatus)}
-      className={`w-full ${compact ? 'min-h-[42px]' : 'min-h-11'} rounded border px-3 pr-9 text-sm font-bold focus:outline-none focus:ring-2 focus:ring-[#FF8C00] disabled:cursor-not-allowed disabled:opacity-60 ${selected.bgClass} ${selected.textClass} ${selected.borderClass}`}
+      className={`w-full ${compact ? 'min-h-[42px]' : 'min-h-11'} rounded border px-3 pr-9 text-sm font-semibold focus:outline-none focus:ring-2 focus:ring-[#FF8C00] disabled:cursor-not-allowed disabled:opacity-60 ${selected.bgClass} ${selected.textClass} ${selected.borderClass}`}
     >
       {CHECK_STATUS_LIST.map((opt) => {
         return (
@@ -41,7 +41,7 @@ export function StatusBadge({ status }: { status: CheckStatus }) {
   const meta = CHECK_STATUS_META[status];
   return (
     <span
-      className={`inline-flex items-center px-2 py-0.5 rounded text-[11px] font-bold uppercase tracking-wide whitespace-nowrap ${meta.bgClass} ${meta.textClass}`}
+      className={`inline-flex items-center px-2 py-0.5 rounded text-[11px] font-semibold whitespace-nowrap ${meta.bgClass} ${meta.textClass}`}
     >
       {meta.label}
     </span>

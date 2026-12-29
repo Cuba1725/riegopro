@@ -99,11 +99,11 @@ export function PdfPreviewModal({ pdf, title, shareText, onClose }: PdfPreviewMo
     >
       <div className="flex flex-col h-full">
         <header
-          className="bg-[#262626] text-white px-4 py-3 flex items-center justify-between border-b-2 border-[#FF8C00] shrink-0"
+          className="bg-[#262626] text-white px-4 py-3 flex items-center justify-between border-b border-[#FF8C00]/70 shrink-0"
           style={{ paddingTop: 'calc(0.75rem + var(--rp-safe-top))' }}
         >
           <div className="min-w-0">
-            <h2 className="font-display font-bold text-lg uppercase tracking-wide truncate">
+            <h2 className="font-display font-semibold text-lg truncate">
               Informe PDF listo
             </h2>
             {pdf && (
@@ -130,11 +130,11 @@ export function PdfPreviewModal({ pdf, title, shareText, onClose }: PdfPreviewMo
               className="w-full h-full bg-white rounded border border-neutral-400"
             />
           ) : (
-            <div className="bg-white border-2 border-[#262626] rounded-md p-6 max-w-sm w-full text-center space-y-3 shadow">
-              <div className="w-16 h-16 rounded-md bg-[#262626] text-[#FF8C00] flex items-center justify-center mx-auto">
+            <div className="bg-white rounded-xl p-6 max-w-sm w-full text-center space-y-3 shadow">
+              <div className="w-16 h-16 rounded-xl bg-[#262626] text-[#FF8C00] flex items-center justify-center mx-auto">
                 <FileText className="w-9 h-9" />
               </div>
-              <h3 className="font-display font-bold text-xl uppercase text-[#262626]">
+              <h3 className="font-display font-semibold text-xl text-[#262626]">
                 PDF generado offline
               </h3>
               <p className="text-sm text-neutral-600 leading-relaxed">
@@ -142,7 +142,7 @@ export function PdfPreviewModal({ pdf, title, shareText, onClose }: PdfPreviewMo
                 <strong>WhatsApp</strong>, <strong>correo</strong> o <strong>imprimirlo</strong>.
               </p>
               {pdf && (
-                <p className="text-xs font-bold text-neutral-500 tabular-nums break-all">
+                <p className="text-xs font-semibold text-neutral-500 tabular-nums break-all">
                   {pdf.fileName} ({sizeKb} KB)
                 </p>
               )}
@@ -151,7 +151,7 @@ export function PdfPreviewModal({ pdf, title, shareText, onClose }: PdfPreviewMo
         </div>
 
         <footer
-          className="bg-[#262626] p-3 space-y-2 border-t-2 border-[#FF8C00] shrink-0"
+          className="bg-[#262626] p-3 space-y-2 border-t border-[#FF8C00]/70 shrink-0"
           style={{ paddingBottom: 'calc(0.75rem + var(--rp-safe-bottom))' }}
         >
           {feedback && (
@@ -162,7 +162,7 @@ export function PdfPreviewModal({ pdf, title, shareText, onClose }: PdfPreviewMo
               type="button"
               disabled={busy}
               onClick={() => void handleSave()}
-              className="min-h-12 rounded-md bg-white text-[#262626] font-bold text-xs uppercase tracking-wide flex flex-col items-center justify-center gap-0.5 active:bg-neutral-200 disabled:opacity-60"
+              className="min-h-12 rounded-xl bg-white text-[#262626] font-semibold text-xs flex flex-col items-center justify-center gap-0.5 active:bg-neutral-200 disabled:opacity-60"
             >
               <Download className="w-4 h-4" />
               Guardar
@@ -171,7 +171,7 @@ export function PdfPreviewModal({ pdf, title, shareText, onClose }: PdfPreviewMo
               type="button"
               disabled={busy}
               onClick={() => void handleShare()}
-              className="min-h-12 rounded-md bg-[#FF8C00] text-[#262626] font-bold text-xs uppercase tracking-wide flex flex-col items-center justify-center gap-0.5 active:bg-[#E07B00] disabled:opacity-60"
+              className="min-h-12 rounded-xl bg-[#FF8C00] text-[#262626] font-semibold text-xs flex flex-col items-center justify-center gap-0.5 active:bg-[#E07B00] disabled:opacity-60"
             >
               <Share2 className="w-4 h-4" />
               Compartir
@@ -180,7 +180,7 @@ export function PdfPreviewModal({ pdf, title, shareText, onClose }: PdfPreviewMo
               type="button"
               disabled={busy}
               onClick={() => void handlePrint()}
-              className="min-h-12 rounded-md bg-neutral-700 text-white font-bold text-xs uppercase tracking-wide flex flex-col items-center justify-center gap-0.5 active:bg-neutral-600 disabled:opacity-60"
+              className="min-h-12 rounded-xl bg-neutral-700 text-white font-semibold text-xs flex flex-col items-center justify-center gap-0.5 active:bg-neutral-600 disabled:opacity-60"
             >
               <Printer className="w-4 h-4" />
               Imprimir

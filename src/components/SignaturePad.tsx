@@ -106,13 +106,13 @@ export function SignaturePad({
   };
 
   return (
-    <section className="space-y-3 rounded-md border border-neutral-300 bg-white p-3.5">
+    <section className="space-y-3 rounded-2xl border border-neutral-200/80 bg-white shadow-[0_1px_2px_rgba(0,0,0,0.03)] p-3.5">
       <div>
-        <h3 className="font-display text-lg font-bold uppercase text-[#262626]">Conformidad del cliente</h3>
+        <h3 className="font-display text-lg font-semibold text-[#262626]">Conformidad del cliente</h3>
         <p className="mt-0.5 text-xs text-neutral-600">Opcional. La firma se guarda en el dispositivo y se imprime en el documento.</p>
       </div>
       <label className="block">
-        <span className="mb-1 block text-[10px] font-bold uppercase tracking-wide text-neutral-600">Nombre de quien firma</span>
+        <span className="mb-1 block text-[10px] font-semibold text-neutral-600">Nombre de quien firma</span>
         <input
           type="text"
           value={signerName}
@@ -124,7 +124,7 @@ export function SignaturePad({
               onChange({ ...value, signerName: nextName.trim() });
             }
           }}
-          className="w-full min-h-11 rounded border border-neutral-300 bg-[#F9F9F9] px-3 text-sm text-[#262626] focus:border-[#FF8C00] focus:bg-white focus:outline-none"
+          className="w-full min-h-11 rounded-xl border border-neutral-200 bg-neutral-50 px-3 text-sm text-[#262626] focus:border-[#FF8C00] focus:bg-white focus:outline-none"
         />
       </label>
       <div>
@@ -160,7 +160,7 @@ export function SignaturePad({
           <button
             type="button"
             onClick={handleClear}
-            className="inline-flex min-h-9 items-center gap-1.5 rounded border border-neutral-300 px-2.5 text-xs font-bold uppercase text-neutral-700 active:bg-neutral-100"
+            className="inline-flex min-h-9 items-center gap-1.5 rounded-xl border border-neutral-200 px-2.5 text-xs font-semibold text-neutral-700 active:bg-neutral-100"
           >
             <Eraser className="h-4 w-4" /> Borrar firma
           </button>

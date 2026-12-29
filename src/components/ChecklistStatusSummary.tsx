@@ -34,7 +34,7 @@ export function ChecklistStatusSummary({
             className={`flex items-center justify-between gap-1 rounded border ${compact ? 'min-h-8 px-1.5 py-1' : 'min-h-10 px-2 py-1.5'} ${meta.bgClass} ${meta.textClass} ${meta.borderClass}`}
           >
             <dt className="font-semibold leading-tight">{meta.label}</dt>
-            <dd className="font-bold tabular-nums">{counts[key]}</dd>
+            <dd className="font-semibold tabular-nums">{counts[key]}</dd>
           </div>
         );
       })}
