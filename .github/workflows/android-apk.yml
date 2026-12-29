@@ -16,6 +16,7 @@ jobs:
       ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
       ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
       ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+      ANDROID_DEBUG_KEYSTORE_BASE64: ${{ secrets.ANDROID_DEBUG_KEYSTORE_BASE64 }}
 
     steps:
       - name: Descargar código fuente
@@ -66,10 +67,10 @@ jobs:
           echo "RIEGOPRO_KEYSTORE_PATH=$RUNNER_TEMP/riegopro-release.keystore" >> "$GITHUB_ENV"
 
       - name: Restaurar debug.keystore fijo
-        if: env.ANDROID_KEYSTORE_BASE64 == '' && secrets.ANDROID_DEBUG_KEYSTORE_BASE64 != ''
+        if: env.ANDROID_KEYSTORE_BASE64 == '' && env.ANDROID_DEBUG_KEYSTORE_BASE64 != ''
         run: |
           mkdir -p ~/.android
-          echo "${{ secrets.ANDROID_DEBUG_KEYSTORE_BASE64 }}" | base64 --decode > ~/.android/debug.keystore
+          echo "$ANDROID_DEBUG_KEYSTORE_BASE64" | base64 --decode > ~/.android/debug.keystore
 
       - name: Compilar APK release firmado
         if: env.ANDROID_KEYSTORE_BASE64 != ''
