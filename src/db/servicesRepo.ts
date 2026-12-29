@@ -147,12 +147,14 @@ export async function duplicateServiceAsDraft(sourceId: string): Promise<Service
           ...source.estimate,
           items: source.estimate.items.map((item) => ({
             ...item,
-            includedInDocument: DEFAULT_DOCUMENT_INCLUSION,
+            id: crypto.randomUUID(),
           })),
-          labor: {
-            ...source.estimate.labor,
-            includedInDocument: DEFAULT_DOCUMENT_INCLUSION,
-          },
+          labor: source.estimate.labor ? { ...source.estimate.labor } : undefined,
+          laborItems: source.estimate.laborItems?.map((item) => ({
+            ...item,
+            id: crypto.randomUUID(),
+          })),
+          discount: source.estimate.discount ? { ...source.estimate.discount } : undefined,
         }
       : undefined,
     createdAt: now,

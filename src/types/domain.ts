@@ -112,6 +112,8 @@ export interface EstimateItem {
   unit: string;
   /** Precio unitario en centavos de ARS. */
   unitPriceMinor: number;
+  /** Texto de entrada que permite recuperar importes parciales mientras se edita. */
+  unitPriceInput?: string;
   /** Ausente equivale a incluido; se conserva el concepto aunque sea false. */
   includedInDocument?: boolean;
 }
@@ -120,8 +122,14 @@ export interface EstimateLabor {
   description: string;
   /** Importe total de mano de obra en centavos de ARS. */
   amountMinor: number;
+  /** Texto de entrada opcional para preservar valores incompletos en el borrador. */
+  amountInput?: string;
   /** Ausente equivale a incluido. */
   includedInDocument?: boolean;
+}
+
+export interface EstimateLaborItem extends EstimateLabor {
+  id: string;
 }
 
 export type EstimateDiscount =
@@ -133,10 +141,17 @@ export type EstimateDiscount =
 export interface WorkEstimate {
   currency: 'ARS';
   items: EstimateItem[];
-  labor: EstimateLabor;
+  /** Formato legado de una sola línea; se conserva para leer presupuestos existentes. */
+  labor?: EstimateLabor;
+  /** Formato actual. Si existe, tiene prioridad sobre labor aunque esté vacío. */
+  laborItems?: EstimateLaborItem[];
   discount?: EstimateDiscount;
+  /** Texto de entrada del descuento; puede quedar incompleto en un borrador. */
+  discountInput?: string;
+  workDescription?: string;
+  commercialObservations?: string;
   validityDays?: number;
-  paymentTerms: string;
+  paymentTerms?: string;
 }
 
 export interface ServiceRecord {
@@ -224,11 +239,13 @@ export type AppRoute =
   | { view: 'home' }
   | { view: 'clients' }
   | { view: 'history' }
+  | { view: 'technician-profile' }
   | { view: 'service-edit'; serviceId: string; initialTab?: ServiceEditorTab }
   | { view: 'service-detail'; serviceId: string };
 
 export type ServiceEditorTab =
   | 'datos'
+  | 'presupuesto'
   | 'checklist'
   | 'diagnostico'
   | 'materiales'

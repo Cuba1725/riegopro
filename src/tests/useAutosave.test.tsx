@@ -69,6 +69,29 @@ describe('useAutosave', () => {
     }));
   });
 
+  it('persiste textos monetarios parciales para poder reanudar la edición después de navegar o reabrir', async () => {
+    saveServiceMock.mockImplementation(async (saved) => saved);
+    await act(async () => root.render(<Harness />));
+    const draft = record('latest');
+    draft.estimate = {
+      ...draft.estimate!,
+      items: [{ ...draft.estimate!.items[0], unitPriceInput: '12,' }],
+      laborItems: [{ id: 'labor-2', description: 'Instalación', amountMinor: 1250, amountInput: '12,5', includedInDocument: true }],
+      discount: { kind: 'importe', amountMinor: 500 },
+      discountInput: '5,',
+    };
+    await act(async () => controls.scheduleSave(draft));
+    await act(async () => { await controls.flush(); });
+
+    expect(saveServiceMock).toHaveBeenCalledWith(expect.objectContaining({
+      estimate: expect.objectContaining({
+        items: [expect.objectContaining({ unitPriceInput: '12,' })],
+        laborItems: [expect.objectContaining({ amountInput: '12,5' })],
+        discountInput: '5,',
+      }),
+    }));
+  });
+
   it('propaga el error y deja los cambios disponibles para reintentar', async () => {
     saveServiceMock.mockRejectedValueOnce(new Error('sin espacio')).mockResolvedValueOnce(record('latest'));
     await act(async () => root.render(<Harness />));

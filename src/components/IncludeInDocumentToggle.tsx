@@ -4,6 +4,7 @@ interface IncludeInDocumentToggleProps {
   onChange: (included: boolean) => void;
   disabled?: boolean;
   compact?: boolean;
+  documentLabel?: string;
 }
 
 export function IncludeInDocumentToggle({
@@ -12,6 +13,7 @@ export function IncludeInDocumentToggle({
   onChange,
   disabled = false,
   compact = false,
+  documentLabel = 'informe',
 }: IncludeInDocumentToggleProps) {
   return (
     <div className="flex flex-wrap items-center gap-2">
@@ -35,7 +37,7 @@ export function IncludeInDocumentToggle({
         <span>{included ? 'ON' : 'OFF'}</span>
       </button>
       <span className={`font-medium ${compact ? 'text-[10px]' : 'text-xs'} ${included ? 'text-neutral-600' : 'text-neutral-500'}`}>
-        {included ? 'En informe' : 'Excluido del informe'}
+        {included ? `En ${documentLabel}` : `Excluido del ${documentLabel}`}
       </span>
     </div>
   );

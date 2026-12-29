@@ -21,6 +21,7 @@ import {
 } from '../constants/checklist';
 import { listPhotosByService } from '../db/photosRepo';
 import { selectIncludedReportContent } from '../services/documentInclusion';
+import { resolveDocumentMode } from '../services/documentCompatibility';
 import {
   deleteService,
   duplicateServiceAsDraft,
@@ -67,6 +68,7 @@ export function ServiceDetailPage({
 
   const handleGeneratePdf = async () => {
     if (!service) return;
+    if (resolveDocumentMode(service.documentMode) === 'presupuesto') return;
     setGeneratingPdf(true);
     try {
       const latestPhotos = await listPhotosByService(service.id);
@@ -165,15 +167,19 @@ export function ServiceDetailPage({
       <main className="px-4 py-4 max-w-2xl mx-auto space-y-4">
         {/* Acciones principales */}
         <div className="space-y-2.5">
-          <button
-            type="button"
-            disabled={generatingPdf}
-            onClick={() => void handleGeneratePdf()}
-            className="w-full min-h-14 rounded-md bg-[#FF8C00] text-[#262626] border-2 border-[#262626] font-bold text-sm uppercase tracking-wide flex items-center justify-center gap-2 active:bg-[#E07B00]"
-          >
-            <FileText className="w-5 h-5" />
-            {generatingPdf ? 'Generando PDF…' : 'Generar / compartir PDF'}
-          </button>
+          {resolveDocumentMode(service.documentMode) === 'presupuesto' ? (
+            <p className="rounded border border-neutral-300 bg-white p-3 text-center text-xs font-medium text-neutral-600">El PDF de presupuesto se incorporará en una implementación posterior.</p>
+          ) : (
+            <button
+              type="button"
+              disabled={generatingPdf}
+              onClick={() => void handleGeneratePdf()}
+              className="w-full min-h-14 rounded-md bg-[#FF8C00] text-[#262626] border-2 border-[#262626] font-bold text-sm uppercase tracking-wide flex items-center justify-center gap-2 active:bg-[#E07B00]"
+            >
+              <FileText className="w-5 h-5" />
+              {generatingPdf ? 'Generando PDF…' : 'Generar / compartir PDF'}
+            </button>
+          )}
 
           <div className="grid grid-cols-2 gap-2.5">
             <button

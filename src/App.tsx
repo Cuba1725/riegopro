@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState } from 'react';
 import { BottomNav } from './components/BottomNav';
+import { NewDocumentModeDialog } from './components/NewDocumentModeDialog';
 import { requestPersistentStorage } from './db/database';
 import { createServiceDraft } from './db/servicesRepo';
 import { useBackButton } from './hooks/useBackButton';
@@ -8,12 +9,17 @@ import { HistoryPage } from './pages/HistoryPage';
 import { HomePage } from './pages/HomePage';
 import { ServiceDetailPage } from './pages/ServiceDetailPage';
 import { ServiceEditorPage } from './pages/ServiceEditorPage';
+import { TechnicianProfilePage } from './pages/TechnicianProfilePage';
 import { initializeNativeChrome } from './services/platform';
-import type { AppRoute, Client, Property, ServiceRecord } from './types/domain';
+import { resolveDocumentMode } from './services/documentCompatibility';
+import type { AppRoute, Client, DocumentMode, Property, ServiceRecord } from './types/domain';
 
 export function App() {
   const [route, setRoute] = useState<AppRoute>({ view: 'home' });
   const [previousView, setPreviousView] = useState<'home' | 'clients' | 'history'>('home');
+  const [newDocumentTarget, setNewDocumentTarget] = useState<{ client?: Client; property?: Property } | null>(null);
+  const [creatingDocument, setCreatingDocument] = useState(false);
+  const [createDocumentError, setCreateDocumentError] = useState<string | null>(null);
 
   useEffect(() => {
     void requestPersistentStorage();
@@ -26,11 +32,29 @@ export function App() {
     window.scrollTo({ top: 0 });
   }, []);
 
-  const handleNewService = useCallback(async (client?: Client, property?: Property) => {
-    const draft = await createServiceDraft({ client, property });
-    setRoute({ view: 'service-edit', serviceId: draft.id, initialTab: 'datos' });
-    window.scrollTo({ top: 0 });
+  const handleNewService = useCallback((client?: Client, property?: Property) => {
+    setNewDocumentTarget({ client, property });
+    setCreateDocumentError(null);
   }, []);
+
+  const handleChooseDocumentMode = useCallback(async (documentMode: DocumentMode) => {
+    setCreatingDocument(true);
+    setCreateDocumentError(null);
+    try {
+      const draft = await createServiceDraft({ ...newDocumentTarget, documentMode });
+      setNewDocumentTarget(null);
+      setRoute({
+        view: 'service-edit',
+        serviceId: draft.id,
+        initialTab: documentMode === 'presupuesto' ? 'presupuesto' : 'datos',
+      });
+      window.scrollTo({ top: 0 });
+    } catch (error) {
+      setCreateDocumentError(error instanceof Error ? `No se pudo crear el borrador: ${error.message}` : 'No se pudo crear el borrador. Vuelve a intentar.');
+    } finally {
+      setCreatingDocument(false);
+    }
+  }, [newDocumentTarget]);
 
   const handleOpenService = useCallback(
     (service: ServiceRecord) => {
@@ -40,7 +64,11 @@ export function App() {
       if (service.status === 'finalizado') {
         setRoute({ view: 'service-detail', serviceId: service.id });
       } else {
-        setRoute({ view: 'service-edit', serviceId: service.id, initialTab: 'checklist' });
+        setRoute({
+          view: 'service-edit',
+          serviceId: service.id,
+          initialTab: resolveDocumentMode(service.documentMode) === 'presupuesto' ? 'presupuesto' : 'checklist',
+        });
       }
       window.scrollTo({ top: 0 });
     },
@@ -54,6 +82,10 @@ export function App() {
     }
     if (route.view === 'service-detail') {
       setRoute({ view: previousView });
+      return true;
+    }
+    if (route.view === 'technician-profile') {
+      window.dispatchEvent(new Event('riegopro:request-technician-profile-exit'));
       return true;
     }
     if (route.view !== 'home') {
@@ -78,6 +110,7 @@ export function App() {
           onNewService={() => void handleNewService()}
           onOpenClients={() => navigateTab('clients')}
           onOpenHistory={() => navigateTab('history')}
+          onOpenTechnicianProfile={() => setRoute({ view: 'technician-profile' })}
           onOpenService={handleOpenService}
         />
       )}
@@ -89,6 +122,15 @@ export function App() {
       )}
 
       {route.view === 'history' && <HistoryPage onOpenService={handleOpenService} />}
+
+      {route.view === 'technician-profile' && (
+        <TechnicianProfilePage
+          onBack={() => {
+            setRoute({ view: 'home' });
+            window.scrollTo({ top: 0 });
+          }}
+        />
+      )}
 
       {route.view === 'service-edit' && (
         <ServiceEditorPage
@@ -119,9 +161,21 @@ export function App() {
         <BottomNav
           currentView={route.view}
           onNavigate={navigateTab}
-          onNewService={() => void handleNewService()}
+          onNewService={() => handleNewService()}
         />
       )}
+
+      <NewDocumentModeDialog
+        open={newDocumentTarget !== null}
+        error={createDocumentError}
+        busy={creatingDocument}
+        onChoose={(mode) => void handleChooseDocumentMode(mode)}
+        onCancel={() => {
+          if (creatingDocument) return;
+          setNewDocumentTarget(null);
+          setCreateDocumentError(null);
+        }}
+      />
     </div>
   );
 }

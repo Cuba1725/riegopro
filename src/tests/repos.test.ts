@@ -20,6 +20,7 @@ import {
 } from '../db/servicesRepo';
 import { createEmptyMaterialItem, createEmptySector } from '../constants/checklist';
 import { isIncludedInDocument, resolveDocumentMode } from '../services/documentCompatibility';
+import { resolveEstimateLaborItems } from '../services/estimateCompatibility';
 import {
   createEmptyTechnicianProfile,
   getTechnicianProfile,
@@ -164,10 +165,64 @@ describe('Persistencia offline en IndexedDB', () => {
     expect(loaded?.diagnosis.includedSections).toEqual({ general: false, repairsPerformed: true });
     expect(loaded?.materials[0]).toMatchObject({ description: 'Material utilizado', unitPriceMinor: 1250 });
     expect(loaded?.estimate?.items[0].description).toBe('Trabajo propuesto');
-    expect(loaded?.estimate?.labor.amountMinor).toBe(80000);
+    expect(loaded?.estimate?.labor?.amountMinor).toBe(80000);
     expect(loaded?.estimate?.discount).toEqual({ kind: 'porcentaje', percentBasisPoints: 500 });
-    expect(isIncludedInDocument(loaded?.estimate?.labor.includedInDocument)).toBe(false);
+    expect(isIncludedInDocument(loaded?.estimate?.labor?.includedInDocument)).toBe(false);
     expect(loaded?.materials[0].description).not.toBe(loaded?.estimate?.items[0].description);
+  });
+
+  it('recupera una línea histórica labor sin reescribirla al leer el servicio', async () => {
+    const service = await createServiceDraft({ documentMode: 'presupuesto' });
+    service.estimate = {
+      currency: 'ARS',
+      items: [],
+      labor: { description: 'Instalación histórica', amountMinor: 34500, includedInDocument: false },
+    };
+    await saveService(service);
+
+    const loaded = await getService(service.id);
+    expect(loaded?.estimate?.laborItems).toBeUndefined();
+    expect(resolveEstimateLaborItems(loaded!.estimate!)).toEqual([{
+      id: 'legacy-labor',
+      description: 'Instalación histórica',
+      amountMinor: 34500,
+      includedInDocument: false,
+    }]);
+  });
+
+  it('prioriza laborItems cuando existe, incluso si también quedó labor legado', async () => {
+    const service = await createServiceDraft({ documentMode: 'presupuesto' });
+    service.estimate = {
+      currency: 'ARS',
+      items: [],
+      labor: { description: 'Legado no sumable', amountMinor: 999999 },
+      laborItems: [
+        { id: 'labor-a', description: 'Montaje', amountMinor: 12000, includedInDocument: true },
+        { id: 'labor-b', description: 'Puesta en marcha', amountMinor: 8000, includedInDocument: false },
+      ],
+    };
+    await saveService(service);
+
+    const loaded = await getService(service.id);
+    const resolved = resolveEstimateLaborItems(loaded!.estimate!);
+    expect(resolved).toEqual(service.estimate!.laborItems);
+    expect(resolved).toHaveLength(2);
+    expect(resolved.map((line) => line.amountMinor)).toEqual([12000, 8000]);
+  });
+
+  it('permite ausencia de mano de obra y campos comerciales en presupuestos nuevos e históricos', async () => {
+    const service = await createServiceDraft({ documentMode: 'presupuesto' });
+    service.estimate = { currency: 'ARS', items: [] };
+    await saveService(service);
+    const loaded = await getService(service.id);
+
+    expect(loaded?.estimate?.labor).toBeUndefined();
+    expect(loaded?.estimate?.laborItems).toBeUndefined();
+    expect(loaded?.estimate?.workDescription).toBeUndefined();
+    expect(loaded?.estimate?.commercialObservations).toBeUndefined();
+    expect(loaded?.estimate?.validityDays).toBeUndefined();
+    expect(loaded?.estimate?.paymentTerms).toBeUndefined();
+    expect(resolveEstimateLaborItems(loaded!.estimate!)).toEqual([]);
   });
 
   it('crea materiales agregados y fotografías nuevas en OFF por defecto', async () => {
@@ -277,8 +332,8 @@ describe('Persistencia offline en IndexedDB', () => {
     expect(duplicate.sectors[0].pressure).toBe('');
     expect(duplicate.sectors[0].includedInDocument).toBe(false);
     expect(duplicate.checklist[0].items[0].includedInDocument).toBe(false);
-    expect(duplicate.estimate?.items[0].includedInDocument).toBe(false);
-    expect(duplicate.estimate?.labor.includedInDocument).toBe(false);
+    expect(duplicate.estimate?.items[0].includedInDocument).toBeUndefined();
+    expect(duplicate.estimate?.labor?.includedInDocument).toBeUndefined();
     expect(duplicate.documentMode).toBe('presupuesto');
     expect(duplicate.estimate?.items[0].description).toBe('Concepto cotizado');
     expect(duplicate.materials).toEqual([]);
@@ -335,6 +390,66 @@ describe('Persistencia offline en IndexedDB', () => {
     expect(duplicate.technicianSnapshot).toBeUndefined();
     expect(duplicate.estimate?.items[0].description).toBe('Instalación');
     expect(duplicate.documentMode).toBe('presupuesto');
+  });
+
+  it('duplica todos los datos comerciales, conceptos y estados de mano de obra con objetos independientes', async () => {
+    const service = await createServiceDraft({ documentMode: 'presupuesto' });
+    service.status = 'finalizado';
+    service.finalizedAt = new Date().toISOString();
+    service.technicianSnapshot = {
+      firstName: 'Técnico', lastName: 'Anterior', phone: '111', whatsapp: '', instagram: '',
+      otherSocialNetworks: [], email: '', website: '', specialty: '',
+    };
+    service.estimate = {
+      currency: 'ARS',
+      items: [
+        { id: 'material-off', kind: 'material', description: 'Tubería', quantity: '12.5', unit: 'm', unitPriceMinor: 12500, includedInDocument: false },
+        { id: 'work-on', kind: 'trabajo', description: 'Zanjeo', quantity: '1', unit: 'servicio', unitPriceMinor: 40000, includedInDocument: true },
+      ],
+      labor: { description: 'Formato legado preservado', amountMinor: 5000, includedInDocument: false },
+      laborItems: [
+        { id: 'labor-off', description: 'Visita', amountMinor: 7000, includedInDocument: false },
+        { id: 'labor-on', description: 'Instalación', amountMinor: 90000, includedInDocument: true },
+      ],
+      discount: { kind: 'importe', amountMinor: 2500 },
+      workDescription: 'Instalación completa de riego.',
+      commercialObservations: 'Incluye prueba hidráulica.',
+      validityDays: 20,
+      paymentTerms: '50 % al iniciar',
+    };
+    await db.services.put(service);
+
+    const duplicate = await duplicateServiceAsDraft(service.id);
+    expect(duplicate.technicianSnapshot).toBeUndefined();
+    expect(duplicate.status).toBe('borrador');
+    expect(duplicate.finalizedAt).toBeUndefined();
+    expect(duplicate.estimate).toMatchObject({
+      currency: 'ARS',
+      workDescription: 'Instalación completa de riego.',
+      commercialObservations: 'Incluye prueba hidráulica.',
+      validityDays: 20,
+      paymentTerms: '50 % al iniciar',
+      discount: { kind: 'importe', amountMinor: 2500 },
+      labor: { description: 'Formato legado preservado', amountMinor: 5000, includedInDocument: false },
+      laborItems: [
+        { description: 'Visita', amountMinor: 7000, includedInDocument: false },
+        { description: 'Instalación', amountMinor: 90000, includedInDocument: true },
+      ],
+      items: [
+        { kind: 'material', description: 'Tubería', quantity: '12.5', unit: 'm', unitPriceMinor: 12500, includedInDocument: false },
+        { kind: 'trabajo', description: 'Zanjeo', quantity: '1', unit: 'servicio', unitPriceMinor: 40000, includedInDocument: true },
+      ],
+    });
+    expect(duplicate.estimate?.items.map((item) => item.id)).not.toEqual(service.estimate!.items.map((item) => item.id));
+    expect(duplicate.estimate?.laborItems?.map((item) => item.id)).not.toEqual(service.estimate!.laborItems?.map((item) => item.id));
+
+    duplicate.estimate!.items[0].description = 'Editado en copia';
+    duplicate.estimate!.laborItems![0].amountMinor = 1;
+    duplicate.estimate!.discount = { kind: 'importe', amountMinor: 0 };
+    expect(service.estimate!.items[0].description).toBe('Tubería');
+    expect(service.estimate!.laborItems?.[0].amountMinor).toBe(7000);
+    expect(service.estimate!.discount).toEqual({ kind: 'importe', amountMinor: 2500 });
+    expect((await getService(service.id))?.technicianSnapshot?.lastName).toBe('Anterior');
   });
 
   it('al reabrir conserva el snapshot anterior y al finalizar de nuevo captura el perfil vigente', async () => {

@@ -3,6 +3,7 @@ import {
   ChevronRight,
   ClipboardList,
   Clock,
+  ContactRound,
   FileEdit,
   PlusCircle,
   Users,
@@ -23,6 +24,7 @@ interface HomePageProps {
   onNewService: () => void;
   onOpenClients: () => void;
   onOpenHistory: () => void;
+  onOpenTechnicianProfile: () => void;
   onOpenService: (service: ServiceRecord) => void;
 }
 
@@ -30,6 +32,7 @@ export function HomePage({
   onNewService,
   onOpenClients,
   onOpenHistory,
+  onOpenTechnicianProfile,
   onOpenService,
 }: HomePageProps) {
   const services = useLiveQuery(async () => {
@@ -87,10 +90,10 @@ export function HomePage({
             <PlusCircle className="w-7 h-7 shrink-0" strokeWidth={2.4} />
             <div className="text-left min-w-0">
               <p className="font-display font-bold text-xl uppercase leading-tight tracking-wide">
-                Nuevo servicio técnico
+                Nuevo documento
               </p>
               <p className="text-xs font-medium text-[#262626]/90 mt-0.5 truncate">
-                Cliente, checklist, fotos y PDF
+                Mantenimiento o presupuesto de trabajo
               </p>
             </div>
           </div>
@@ -188,6 +191,21 @@ export function HomePage({
             </div>
           </button>
         </section>
+
+        <button
+          type="button"
+          onClick={onOpenTechnicianProfile}
+          className="flex min-h-[60px] w-full items-center gap-3 rounded-md border border-neutral-300 bg-white p-3 text-left active:bg-neutral-100"
+        >
+          <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded bg-[#262626] text-[#FF8C00]">
+            <ContactRound className="h-5 w-5" />
+          </div>
+          <div className="min-w-0 flex-1">
+            <p className="font-display text-base font-bold uppercase text-[#262626]">Perfil del técnico</p>
+            <p className="text-[11px] text-neutral-600">Datos profesionales y de contacto</p>
+          </div>
+          <ChevronRight className="h-5 w-5 shrink-0 text-neutral-400" />
+        </button>
 
         {/* Servicios recientes */}
         <section className="space-y-2.5">

@@ -4,6 +4,7 @@ import {
   AlertCircle,
   ArrowLeft,
   Camera,
+  Calculator,
   CheckCircle2,
   ClipboardCheck,
   FileText,
@@ -18,6 +19,7 @@ import {
 import { ChecklistSection } from '../components/ChecklistSection';
 import { ChecklistStatusSummary } from '../components/ChecklistStatusSummary';
 import { ConfirmDialog } from '../components/ConfirmDialog';
+import { EstimateEditorSection } from '../components/EstimateEditorSection';
 import { IncludeInDocumentToggle } from '../components/IncludeInDocumentToggle';
 import { MaterialsSection } from '../components/MaterialsSection';
 import { PdfPreviewModal } from '../components/PdfPreviewModal';
@@ -35,12 +37,18 @@ import { listPhotosByService } from '../db/photosRepo';
 import { deleteService, finalizeService, getService } from '../db/servicesRepo';
 import { useAutosave } from '../hooks/useAutosave';
 import { selectIncludedReportContent } from '../services/documentInclusion';
-import { applyClientSelection, applyPropertySelection, saveBeforeExit } from '../services/serviceEditorData';
+import { resolveDocumentMode } from '../services/documentCompatibility';
+import { calculateEstimate } from '../services/estimateCalculations';
+import { validateEstimateForFinalization } from '../services/estimateValidation';
+import { resolveEstimateLaborItems } from '../services/estimateCompatibility';
+import { formatArsMinor } from '../services/currencyFormatting';
+import { applyClientSelection, applyPropertySelection } from '../services/serviceEditorData';
 import { generateServiceReport, type GeneratedPdf } from '../pdf/generateServiceReport';
 import type {
   CheckStatus,
   ChecklistCategoryKey,
   Client,
+  DocumentMode,
   MaterialItem,
   Property,
   SectorCheck,
@@ -49,6 +57,7 @@ import type {
   ServiceEditorTab,
   ServiceRecord,
   WorkType,
+  WorkEstimate,
 } from '../types/domain';
 
 interface ServiceEditorPageProps {
@@ -72,6 +81,37 @@ const EDITOR_TABS: ReadonlyArray<{
   { key: 'cierre', label: 'PDF', Icon: FileText },
 ];
 
+const BUDGET_TABS: ReadonlyArray<{
+  key: ServiceEditorTab;
+  label: string;
+  Icon: typeof ClipboardCheck;
+}> = [
+  { key: 'datos', label: 'Cliente', Icon: MapPin },
+  { key: 'presupuesto', label: 'Presupuesto', Icon: Calculator },
+  { key: 'cierre', label: 'Cierre', Icon: CheckCircle2 },
+];
+
+const EMPTY_ESTIMATE: WorkEstimate = { currency: 'ARS', items: [], laborItems: [] };
+
+function hasMaintenanceData(service: ServiceRecord, photosCount: number): boolean {
+  return service.checklist.some((category) => category.items.some((item) =>
+    item.status !== 'no_revisado' || item.observation.trim().length > 0
+  )) || service.sectors.length > 0 || service.materials.length > 0 || photosCount > 0 ||
+    Object.values(service.diagnosis).some((value) => typeof value === 'string' && value.trim().length > 0);
+}
+
+function hasEstimateData(estimate: WorkEstimate | undefined): boolean {
+  if (!estimate) return false;
+  return estimate.items.length > 0 || resolveEstimateLaborItems(estimate).length > 0 ||
+    estimate.discount !== undefined || Boolean(estimate.workDescription?.trim()) ||
+    Boolean(estimate.commercialObservations?.trim()) || estimate.validityDays !== undefined ||
+    Boolean(estimate.paymentTerms?.trim());
+}
+
+function hasDataForMode(service: ServiceRecord, mode: DocumentMode, photosCount: number): boolean {
+  return mode === 'presupuesto' ? hasEstimateData(service.estimate) : hasMaintenanceData(service, photosCount);
+}
+
 export function ServiceEditorPage({
   serviceId,
   initialTab = 'datos',
@@ -87,6 +127,9 @@ export function ServiceEditorPage({
   const [generatingPdf, setGeneratingPdf] = useState(false);
   const [confirmDeleteOpen, setConfirmDeleteOpen] = useState(false);
   const [confirmFinalizeOpen, setConfirmFinalizeOpen] = useState(false);
+  const [confirmExitInvalidOpen, setConfirmExitInvalidOpen] = useState(false);
+  const [pendingDocumentMode, setPendingDocumentMode] = useState<DocumentMode | null>(null);
+  const [finalizationErrors, setFinalizationErrors] = useState<ReturnType<typeof validateEstimateForFinalization>['errors']>([]);
 
   // Creación rápida inline de cliente
   const [showNewClientForm, setShowNewClientForm] = useState(false);
@@ -281,8 +324,37 @@ export function ServiceEditorPage({
     patchService((prev) => ({ ...prev, materials }));
   };
 
+  const handleEstimateChange = (estimate: WorkEstimate) => {
+    patchService((prev) => ({ ...prev, estimate }));
+    setFinalizationErrors([]);
+  };
+
+  const handleRequestDocumentMode = (nextMode: DocumentMode) => {
+    if (!service || resolveDocumentMode(service.documentMode) === nextMode) return;
+    const activeMode = resolveDocumentMode(service.documentMode);
+    if (hasDataForMode(service, activeMode, photos.length)) {
+      setPendingDocumentMode(nextMode);
+      return;
+    }
+    patchService((prev) => ({ ...prev, documentMode: nextMode }));
+    setActiveTab(nextMode === 'presupuesto' ? 'presupuesto' : 'datos');
+  };
+
+  const handleConfirmDocumentMode = () => {
+    if (!pendingDocumentMode) return;
+    const nextMode = pendingDocumentMode;
+    patchService((prev) => ({ ...prev, documentMode: nextMode }));
+    setPendingDocumentMode(null);
+    setActiveTab(nextMode === 'presupuesto' ? 'presupuesto' : 'datos');
+    setErrorMsg(null);
+  };
+
   const handleGeneratePdf = async () => {
     if (!service) return;
+    if (resolveDocumentMode(service.documentMode) === 'presupuesto') {
+      setErrorMsg('La generación del PDF de presupuesto estará disponible en una implementación posterior.');
+      return;
+    }
     setErrorMsg(null);
     setGeneratingPdf(true);
     try {
@@ -306,6 +378,16 @@ export function ServiceEditorPage({
       setErrorMsg('Debes asignar o crear un cliente antes de finalizar el servicio.');
       return;
     }
+    if (resolveDocumentMode(service.documentMode) === 'presupuesto') {
+      const validation = validateEstimateForFinalization(service.estimate ?? EMPTY_ESTIMATE);
+      if (validation.errors.length > 0) {
+        setFinalizationErrors(validation.errors);
+        setActiveTab('presupuesto');
+        setErrorMsg(validation.errors[0].message);
+        return;
+      }
+      setFinalizationErrors([]);
+    }
     setErrorMsg(null);
     setConfirmFinalizeOpen(true);
   };
@@ -315,7 +397,17 @@ export function ServiceEditorPage({
     setConfirmFinalizeOpen(false);
     try {
       await flush();
-      const finalized = await finalizeService(service);
+      const latest = (await getService(service.id)) ?? service;
+      if (resolveDocumentMode(latest.documentMode) === 'presupuesto') {
+        const validation = validateEstimateForFinalization(latest.estimate ?? EMPTY_ESTIMATE);
+        if (validation.errors.length > 0) {
+          setFinalizationErrors(validation.errors);
+          setActiveTab('presupuesto');
+          setErrorMsg(validation.errors[0].message);
+          return;
+        }
+      }
+      const finalized = await finalizeService(latest);
       setService(finalized);
       onFinalized(finalized.id);
     } catch (err) {
@@ -327,7 +419,16 @@ export function ServiceEditorPage({
     if (leavingEditor) return;
     setLeavingEditor(true);
     try {
-      await saveBeforeExit(flush, onBack);
+      await flush();
+      if (resolveDocumentMode(service?.documentMode) === 'presupuesto') {
+        const validation = validateEstimateForFinalization(service?.estimate ?? EMPTY_ESTIMATE);
+        if (validation.errors.length > 0) {
+          setFinalizationErrors(validation.errors);
+          setConfirmExitInvalidOpen(true);
+          return;
+        }
+      }
+      onBack();
     } catch (error) {
       setErrorMsg(error instanceof Error ? `No se pudieron guardar los últimos cambios. Reintenta antes de salir. ${error.message}` : 'No se pudieron guardar los últimos cambios. Reintenta antes de salir.');
     } finally {
@@ -382,6 +483,10 @@ export function ServiceEditorPage({
   }
 
   const summary = computeChecklistSummary(service.checklist, service.sectors);
+  const documentMode = resolveDocumentMode(service.documentMode);
+  const editorTabs = documentMode === 'presupuesto' ? BUDGET_TABS : EDITOR_TABS;
+  const budgetEstimate = service.estimate ?? EMPTY_ESTIMATE;
+  const budgetCalculation = calculateEstimate(budgetEstimate);
 
   return (
     <div className="min-h-screen flex flex-col bg-[#F4F4F4]">
@@ -439,26 +544,23 @@ export function ServiceEditorPage({
           </button>
         </div>
 
-        {/* Barra de progreso del checklist */}
-        <div className="px-3 pb-2 space-y-1">
-          <div className="flex items-center justify-between text-[11px] text-neutral-300 tabular-nums">
-            <span>
-              Checklist: <strong className="text-white">{summary.reviewed}</strong>/{summary.total}{' '}
-              revisados
-            </span>
-            <span className="font-bold text-[#FF8C00]">{summary.percentReviewed}%</span>
+        {documentMode === 'mantenimiento' ? (
+          <div className="px-3 pb-2 space-y-1">
+            <div className="flex items-center justify-between text-[11px] text-neutral-300 tabular-nums">
+              <span>Checklist: <strong className="text-white">{summary.reviewed}</strong>/{summary.total} revisados</span>
+              <span className="font-bold text-[#FF8C00]">{summary.percentReviewed}%</span>
+            </div>
+            <div className="h-1.5 overflow-hidden rounded-full bg-neutral-700">
+              <div className="h-full bg-[#FF8C00] transition-all duration-200" style={{ width: `${summary.percentReviewed}%` }} />
+            </div>
           </div>
-          <div className="h-1.5 bg-neutral-700 rounded-full overflow-hidden">
-            <div
-              className="h-full bg-[#FF8C00] transition-all duration-200"
-              style={{ width: `${summary.percentReviewed}%` }}
-            />
-          </div>
-        </div>
+        ) : (
+          <p className="px-3 pb-2 text-[11px] font-bold uppercase tracking-wide text-neutral-300">Presupuesto de trabajo · autoguardado offline</p>
+        )}
 
         {/* Pestañas de navegación del editor */}
         <div className="flex overflow-x-auto no-scrollbar border-t border-neutral-700 bg-[#1F1F1F]">
-          {EDITOR_TABS.map(({ key, label, Icon }) => {
+          {editorTabs.map(({ key, label, Icon }) => {
             const active = activeTab === key;
             return (
               <button
@@ -505,6 +607,22 @@ export function ServiceEditorPage({
         {/* TAB 1: DATOS */}
         {activeTab === 'datos' && (
           <div className="space-y-4">
+            <section className="rounded-md border border-neutral-300 bg-white p-3.5">
+              <label className="block">
+                <span className="mb-1.5 block text-xs font-bold uppercase tracking-wide text-neutral-600">Modalidad del documento</span>
+                <select
+                  aria-label="Modalidad del documento"
+                  value={documentMode}
+                  onChange={(event) => handleRequestDocumentMode(event.target.value as DocumentMode)}
+                  className="w-full min-h-11 rounded border border-neutral-300 bg-[#F9F9F9] px-3 text-sm font-bold text-[#262626] focus:border-[#FF8C00] focus:outline-none"
+                >
+                  <option value="mantenimiento">Mantenimiento</option>
+                  <option value="presupuesto">Presupuesto</option>
+                </select>
+                <span className="mt-1 block text-[11px] text-neutral-500">Cambiar la modalidad conserva los datos de ambas.</span>
+              </label>
+            </section>
+
             <section className="bg-white border border-neutral-300 rounded-md p-3.5 space-y-3">
               <div className="flex items-center justify-between gap-2">
                 <h2 className="font-display font-bold text-lg uppercase text-[#262626]">
@@ -672,7 +790,7 @@ export function ServiceEditorPage({
                 </div>
               </div>
 
-              <div>
+              {documentMode === 'mantenimiento' && <div>
                 <label className="block text-xs font-bold uppercase tracking-wide text-neutral-600 mb-2">
                   Tipo de trabajo
                 </label>
@@ -697,15 +815,33 @@ export function ServiceEditorPage({
                     );
                   })}
                 </div>
-              </div>
+              </div>}
             </section>
 
             <button
               type="button"
-              onClick={() => setActiveTab('checklist')}
+              onClick={() => setActiveTab(documentMode === 'presupuesto' ? 'presupuesto' : 'checklist')}
               className="w-full min-h-12 rounded-md bg-[#FF8C00] text-[#262626] font-bold text-sm uppercase tracking-wide"
             >
-              Continuar al Checklist →
+              {documentMode === 'presupuesto' ? 'Continuar al Presupuesto →' : 'Continuar al Checklist →'}
+            </button>
+          </div>
+        )}
+
+        {activeTab === 'presupuesto' && documentMode === 'presupuesto' && (
+          <div className="space-y-4">
+            <EstimateEditorSection
+              estimate={budgetEstimate}
+              calculation={budgetCalculation}
+              validationErrors={finalizationErrors}
+              onChange={handleEstimateChange}
+            />
+            <button
+              type="button"
+              onClick={() => setActiveTab('cierre')}
+              className="w-full min-h-12 rounded-md bg-[#262626] text-white font-bold text-sm uppercase tracking-wide"
+            >
+              Revisar y finalizar presupuesto →
             </button>
           </div>
         )}
@@ -836,7 +972,45 @@ export function ServiceEditorPage({
         )}
 
         {/* TAB 6: CIERRE Y PDF */}
-        {activeTab === 'cierre' && (
+        {activeTab === 'cierre' && documentMode === 'presupuesto' && (
+          <div className="space-y-4">
+            <section className="space-y-3 rounded-md border border-neutral-300 bg-white p-4">
+              <div>
+                <p className="text-[10px] font-bold uppercase tracking-widest text-[#C46B00]">Propuesta comercial</p>
+                <h2 className="font-display text-xl font-bold uppercase text-[#262626]">Presupuesto de trabajo</h2>
+              </div>
+              <div className="space-y-1 text-sm text-[#262626]">
+                <p><span className="text-neutral-500">Número:</span> <strong>{service.code}</strong></p>
+                <p><span className="text-neutral-500">Cliente:</span> <strong>{service.clientName || 'Sin asignar'}</strong></p>
+                {service.address && <p><span className="text-neutral-500">Propiedad:</span> {service.address}{service.locality ? `, ${service.locality}` : ''}</p>}
+                {budgetEstimate.workDescription?.trim() && <p className="pt-1"><span className="text-neutral-500">Trabajo:</span> {budgetEstimate.workDescription}</p>}
+              </div>
+              <div className="border-t border-neutral-200 pt-3">
+                <p className="text-xs font-bold uppercase tracking-wide text-neutral-500">Total presupuestado</p>
+                <p className="font-display text-2xl font-bold tabular-nums text-[#262626]">
+                  {formatArsMinor(budgetCalculation.totalMinor)}
+                </p>
+              </div>
+              {finalizationErrors.length > 0 && (
+                <div role="alert" className="space-y-1 rounded border border-red-300 bg-red-50 p-3 text-sm text-red-800">
+                  <p className="font-bold">Corregí estos datos para finalizar:</p>
+                  {finalizationErrors.map((error, index) => <p key={`${error.itemId ?? error.field}-${index}`}>• {error.message}</p>)}
+                </div>
+              )}
+            </section>
+            <p className="rounded border border-neutral-300 bg-white p-3 text-xs leading-relaxed text-neutral-600">
+              El borrador se guarda automáticamente en este dispositivo. El PDF de presupuesto se incorporará en una implementación posterior.
+            </p>
+            <button type="button" onClick={handleRequestFinalize} className="flex min-h-14 w-full items-center justify-center gap-2 rounded-md border-2 border-[#262626] bg-[#FF8C00] text-sm font-bold uppercase tracking-wide text-[#262626] active:bg-[#E07B00]">
+              <CheckCircle2 className="h-5 w-5" strokeWidth={2.5} /> Finalizar presupuesto
+            </button>
+            <button type="button" disabled={leavingEditor} onClick={() => void handleSaveAndBack()} className="flex min-h-12 w-full items-center justify-center gap-2 rounded-md border border-neutral-400 bg-white text-sm font-bold uppercase tracking-wide text-[#262626] active:bg-neutral-100 disabled:opacity-50">
+              <Save className="h-4 w-4" /> Guardar borrador y salir
+            </button>
+          </div>
+        )}
+
+        {activeTab === 'cierre' && documentMode === 'mantenimiento' && (
           <div className="space-y-4">
             <section className="bg-white border border-neutral-300 rounded-md p-4 space-y-3">
               <h2 className="font-display font-bold text-xl uppercase text-[#262626]">
@@ -915,12 +1089,38 @@ export function ServiceEditorPage({
 
       <ConfirmDialog
         open={confirmFinalizeOpen}
-        title="Finalizar servicio"
+        title={documentMode === 'presupuesto' ? 'Finalizar presupuesto' : 'Finalizar servicio'}
         destructive={false}
-        message="El servicio pasará a modo lectura para proteger el historial. Podrás generar el PDF cuantas veces quieras, duplicarlo o reabrirlo como borrador con confirmación."
+        message={documentMode === 'presupuesto'
+          ? 'El presupuesto quedará finalizado y pasará a modo lectura. Se guardará una copia del perfil actual del técnico. Podrás duplicarlo o reabrirlo como borrador con confirmación.'
+          : 'El servicio pasará a modo lectura para proteger el historial. Podrás generar el PDF cuantas veces quieras, duplicarlo o reabrirlo como borrador con confirmación.'}
         confirmLabel="Finalizar"
         onConfirm={() => void handleConfirmFinalize()}
         onCancel={() => setConfirmFinalizeOpen(false)}
+      />
+
+      <ConfirmDialog
+        open={pendingDocumentMode !== null}
+        title="Cambiar modalidad"
+        message="Los datos de mantenimiento y presupuesto se conservan por separado. ¿Quieres cambiar la modalidad de edición?"
+        confirmLabel="Cambiar"
+        destructive={false}
+        onConfirm={handleConfirmDocumentMode}
+        onCancel={() => setPendingDocumentMode(null)}
+      />
+
+      <ConfirmDialog
+        open={confirmExitInvalidOpen}
+        title="Borrador con campos pendientes"
+        message="El borrador está guardado en este dispositivo, pero contiene campos incompletos o inválidos. Puedes salir y continuar corrigiéndolo después. ¿Quieres salir ahora?"
+        confirmLabel="Salir y conservar borrador"
+        cancelLabel="Seguir editando"
+        destructive={false}
+        onConfirm={() => {
+          setConfirmExitInvalidOpen(false);
+          onBack();
+        }}
+        onCancel={() => setConfirmExitInvalidOpen(false)}
       />
 
       <ConfirmDialog

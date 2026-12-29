@@ -13,6 +13,7 @@ import { db } from '../db/database';
 import { listPhotosByService } from '../db/photosRepo';
 import { deleteService } from '../db/servicesRepo';
 import { selectIncludedReportContent } from '../services/documentInclusion';
+import { resolveDocumentMode } from '../services/documentCompatibility';
 import { generateServiceReport, type GeneratedPdf } from '../pdf/generateServiceReport';
 import type { ServiceLifecycle, ServiceRecord } from '../types/domain';
 
@@ -51,6 +52,7 @@ export function HistoryPage({ onOpenService }: HistoryPageProps) {
   });
 
   const handleQuickPdf = async (service: ServiceRecord) => {
+    if (resolveDocumentMode(service.documentMode) === 'presupuesto') return;
     const photos = await listPhotosByService(service.id);
     const includedContent = selectIncludedReportContent(service, photos);
     const pdf = await generateServiceReport(includedContent.service, includedContent.photos);
@@ -173,14 +175,18 @@ export function HistoryPage({ onOpenService }: HistoryPageProps) {
                 </div>
 
                 <div className="border-t border-neutral-200 bg-[#FAFAFA] px-3 py-2 flex items-center justify-between gap-2">
-                  <button
-                    type="button"
-                    onClick={() => void handleQuickPdf(service)}
-                    className="min-h-9 px-3 rounded bg-[#262626] text-[#FF8C00] text-xs font-bold uppercase tracking-wide flex items-center gap-1.5"
-                  >
-                    <FileText className="w-3.5 h-3.5" />
-                    Generar PDF
-                  </button>
+                  {resolveDocumentMode(service.documentMode) === 'presupuesto' ? (
+                    <span className="text-[10px] font-bold uppercase tracking-wide text-neutral-500">PDF de presupuesto pendiente</span>
+                  ) : (
+                    <button
+                      type="button"
+                      onClick={() => void handleQuickPdf(service)}
+                      className="min-h-9 px-3 rounded bg-[#262626] text-[#FF8C00] text-xs font-bold uppercase tracking-wide flex items-center gap-1.5"
+                    >
+                      <FileText className="w-3.5 h-3.5" />
+                      Generar PDF
+                    </button>
+                  )}
                   <button
                     type="button"
                     aria-label={`Eliminar servicio ${service.code}`}
