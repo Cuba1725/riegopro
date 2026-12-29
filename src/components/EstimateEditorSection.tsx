@@ -135,6 +135,16 @@ export function EstimateEditorSection({
   };
 
   const discountError = [...calculation.errors, ...validationErrors].find((error) => error.field === 'discount')?.message;
+  const taxError = calculation.errors.find((error) => error.field === 'tax')?.message;
+  const advanceError = calculation.errors.find((error) => error.field === 'advance')?.message;
+  const taxPercentText = estimate.taxInput ?? (
+    estimate.taxPercentBasisPoints !== undefined
+      ? formatPercentInput(estimate.taxPercentBasisPoints)
+      : ''
+  );
+  const advanceText = estimate.advanceInput ?? (
+    estimate.advanceMinor !== undefined ? formatArsInput(estimate.advanceMinor) : ''
+  );
 
   return (
     <div className="space-y-4">
@@ -329,6 +339,73 @@ export function EstimateEditorSection({
         </div>
       </section>
 
+      <section className="space-y-3 rounded-md border border-neutral-300 bg-white p-3.5">
+        <div>
+          <h3 className="font-display text-lg font-bold uppercase text-[#262626]">Impuestos y seña</h3>
+          <p className="text-[11px] text-neutral-500">Opcional. Se calcula sobre el subtotal con descuento.</p>
+        </div>
+        <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2">
+          <label>
+            <span className="mb-1 block text-[10px] font-bold uppercase tracking-wide text-neutral-600">Impuesto o recargo</span>
+            <input
+              type="text"
+              value={estimate.taxLabel ?? ''}
+              onChange={(event) => onChange({ ...estimate, taxLabel: event.target.value })}
+              placeholder="Ej.: IVA, Recargo"
+              className={inputClassName}
+            />
+          </label>
+          <label>
+            <span className="mb-1 block text-[10px] font-bold uppercase tracking-wide text-neutral-600">Alícuota (%)</span>
+            <input
+              inputMode="decimal"
+              value={taxPercentText}
+              onChange={(event) => {
+                const value = event.target.value;
+                if (value.trim() === '') {
+                  onChange({ ...estimate, taxInput: undefined, taxPercentBasisPoints: undefined });
+                  return;
+                }
+                const parsed = parsePercentToBasisPoints(value);
+                onChange({
+                  ...estimate,
+                  taxInput: value,
+                  ...(parsed.ok ? { taxPercentBasisPoints: parsed.value } : {}),
+                });
+              }}
+              placeholder="0"
+              className={`${inputClassName} tabular-nums`}
+            />
+            <FieldError message={taxError} />
+          </label>
+          <div className="sm:col-span-2">
+            <label>
+              <span className="mb-1 block text-[10px] font-bold uppercase tracking-wide text-neutral-600">Seña o anticipo (ARS)</span>
+              <input
+                inputMode="decimal"
+                value={advanceText}
+                onChange={(event) => {
+                  const value = event.target.value;
+                  if (value.trim() === '') {
+                    onChange({ ...estimate, advanceInput: undefined, advanceMinor: undefined });
+                    return;
+                  }
+                  const parsed = parsePriceToMinor(value);
+                  onChange({
+                    ...estimate,
+                    advanceInput: value,
+                    ...(parsed.ok ? { advanceMinor: parsed.value } : {}),
+                  });
+                }}
+                placeholder="0"
+                className={`${inputClassName} tabular-nums`}
+              />
+              <FieldError message={advanceError} />
+            </label>
+          </div>
+        </div>
+      </section>
+
       <section className="overflow-hidden rounded-md border border-neutral-300 bg-white">
         <div className="bg-[#262626] px-3.5 py-2.5 text-white">
           <h3 className="font-display text-lg font-bold uppercase">Resumen</h3>
@@ -339,7 +416,21 @@ export function EstimateEditorSection({
           <div className="flex justify-between gap-3"><dt className="text-neutral-600">Mano de obra</dt><dd className="font-medium">{formatArsMinor(calculation.laborSubtotalMinor)}</dd></div>
           <div className="flex justify-between gap-3 border-t border-neutral-200 pt-2"><dt className="font-bold">Subtotal general</dt><dd className="font-bold">{formatArsMinor(calculation.subtotalMinor)}</dd></div>
           <div className="flex justify-between gap-3"><dt className="text-neutral-600">Descuento aplicado</dt><dd className="font-medium">− {formatArsMinor(calculation.discountMinor)}</dd></div>
+          {(calculation.taxMinor > 0 || calculation.taxPercentBasisPoints > 0) && (
+            <div className="flex justify-between gap-3">
+              <dt className="text-neutral-600">
+                {estimate.taxLabel?.trim() || 'Impuestos'} ({(calculation.taxPercentBasisPoints / 100).toLocaleString('es-AR', { maximumFractionDigits: 2 })} %)
+              </dt>
+              <dd className="font-medium">{formatArsMinor(calculation.taxMinor)}</dd>
+            </div>
+          )}
           <div className="flex justify-between gap-3 border-t-2 border-[#FF8C00] pt-2 text-base"><dt className="font-display font-bold uppercase">Total final</dt><dd className="font-display font-bold">{formatArsMinor(calculation.totalMinor)}</dd></div>
+          {calculation.advanceMinor > 0 && (
+            <>
+              <div className="flex justify-between gap-3"><dt className="text-neutral-600">Seña / anticipo</dt><dd className="font-medium">− {formatArsMinor(calculation.advanceMinor)}</dd></div>
+              <div className="flex justify-between gap-3 border-t border-neutral-200 pt-2"><dt className="font-bold">Saldo a abonar</dt><dd className="font-bold">{formatArsMinor(calculation.balanceMinor)}</dd></div>
+            </>
+          )}
         </dl>
         {calculation.errors.filter((error) => error.field === 'subtotal').map((error, index) => (
           <p key={`summary-error-${index}`} role="alert" className="mx-3.5 mb-3 rounded border border-red-300 bg-red-50 p-2 text-xs text-red-800">{error.message}</p>

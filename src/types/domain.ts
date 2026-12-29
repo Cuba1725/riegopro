@@ -137,6 +137,21 @@ export type EstimateDiscount =
   /** Porcentaje expresado en puntos básicos: 10000 equivale a 100 %. */
   | { kind: 'porcentaje'; percentBasisPoints: number };
 
+/** Estado comercial del presupuesto, independiente del ciclo del documento. */
+export type EstimateStatus = 'borrador' | 'enviado' | 'aprobado' | 'rechazado' | 'vencido';
+
+export interface EstimateStatusEvent {
+  status: EstimateStatus;
+  at: string;
+}
+
+/** Firma de conformidad capturada en pantalla (PNG en data URL). */
+export interface ClientSignature {
+  dataUrl: string;
+  signerName: string;
+  signedAt: string;
+}
+
 /** Datos independientes del registro de materiales utilizados en mantenimiento. */
 export interface WorkEstimate {
   currency: 'ARS';
@@ -152,6 +167,13 @@ export interface WorkEstimate {
   commercialObservations?: string;
   validityDays?: number;
   paymentTerms?: string;
+  /** Porcentaje de impuesto/recargo en puntos básicos (2100 = 21 %). */
+  taxPercentBasisPoints?: number;
+  taxInput?: string;
+  taxLabel?: string;
+  /** Seña o anticipo en centavos de ARS. */
+  advanceMinor?: number;
+  advanceInput?: string;
 }
 
 export interface ServiceRecord {
@@ -178,6 +200,12 @@ export interface ServiceRecord {
   materials: MaterialItem[];
   /** Conceptos presupuestados independientes de materials. */
   estimate?: WorkEstimate;
+  estimateStatus?: EstimateStatus;
+  estimateStatusHistory?: EstimateStatusEvent[];
+  /** Fecha sugerida para la próxima visita de mantenimiento (YYYY-MM-DD). */
+  nextMaintenanceDate?: string;
+  /** Firma de conformidad del cliente (presupuestos y actas). */
+  clientSignature?: ClientSignature;
   createdAt: string;
   updatedAt: string;
   finalizedAt?: string;

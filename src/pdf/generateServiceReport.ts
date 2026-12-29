@@ -314,6 +314,9 @@ export async function generateServiceReport(
     ['Tipo de trabajo', workTypeLabel],
     ['Técnico y fecha', `${service.technician} · ${formatDisplayDate(service.date)}`],
   ];
+  if (service.nextMaintenanceDate) {
+    infoRows.push(['Próximo mantenimiento', formatDisplayDate(service.nextMaintenanceDate)]);
+  }
   autoTable(doc, {
     startY: y,
     margin: { left: MARGIN_X, right: MARGIN_X, top: HEADER_CONTINUATION_Y, bottom: 18 },
@@ -567,9 +570,12 @@ export async function generateServiceReport(
 
   // 13. Fotografías
   if (photos.length > 0) {
-    const prepared = (await Promise.all(photos.map(preparePhotoData))).filter(
-      (p): p is NonNullable<typeof p> => p !== null
-    );
+    // Preparar las fotos de a una reduce el pico de memoria en informes con muchas imágenes.
+    const prepared: Array<NonNullable<Awaited<ReturnType<typeof preparePhotoData>>>> = [];
+    for (const photo of photos) {
+      const item = await preparePhotoData(photo);
+      if (item) prepared.push(item);
+    }
 
     if (prepared.length > 0) {
       y += 2;
@@ -646,6 +652,43 @@ export async function generateServiceReport(
       58
     );
     for (const [heading, body] of followUpBlocks) y = drawTextBlock(doc, y, heading, body);
+  }
+
+  // Conformidad del cliente (actas firmadas)
+  if (service.clientSignature?.dataUrl) {
+    y += 2;
+    y = drawSectionHeading(doc, y, 'Conformidad del cliente', nextSectionNumber());
+    y = ensurePageSpace(doc, y, 42);
+    doc.setDrawColor(...BORDER_GRAY);
+    doc.setLineWidth(0.3);
+    doc.roundedRect(MARGIN_X, y, CONTENT_W, 34, 1.5, 1.5, 'S');
+    try {
+      const format = service.clientSignature.dataUrl.startsWith('data:image/png') ? 'PNG' : 'JPEG';
+      doc.addImage(service.clientSignature.dataUrl, format, MARGIN_X + 4, y + 2.5, 62, 20, undefined, 'FAST');
+    } catch {
+      // Firma ilegible: se conservan nombre y fecha.
+    }
+    doc.setTextColor(...BRAND_DARK);
+    doc.setFont('Roboto', 'bold');
+    doc.setFontSize(8.6);
+    doc.text(
+      service.clientSignature.signerName
+        ? `Aceptado por: ${service.clientSignature.signerName}`
+        : 'Aceptado por: ______________________________',
+      MARGIN_X + 72,
+      y + 10
+    );
+    doc.setFont('Roboto', 'normal');
+    doc.setFontSize(8);
+    doc.text(
+      `Fecha: ${formatDisplayDate(service.clientSignature.signedAt.slice(0, 10))}`,
+      MARGIN_X + 72,
+      y + 16.5
+    );
+    doc.setTextColor(...TEXT_MUTED);
+    doc.setFontSize(7.2);
+    doc.text('Firma del cliente', MARGIN_X + 4, y + 30.5);
+    y += 40;
   }
 
   // Encabezado de continuación (páginas 2+) y numeración consistente (todas las páginas)

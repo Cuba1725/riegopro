@@ -19,6 +19,8 @@ export type EstimateValidationField =
   | 'labor.amountMinor'
   | 'laborItems.amountMinor'
   | 'discount'
+  | 'tax'
+  | 'advance'
   | 'subtotal';
 
 export interface EstimateValidationError {
@@ -42,7 +44,12 @@ export interface EstimateCalculation {
   laborSubtotalMinor: number;
   subtotalMinor: number;
   discountMinor: number;
+  taxableMinor: number;
+  taxPercentBasisPoints: number;
+  taxMinor: number;
   totalMinor: number;
+  advanceMinor: number;
+  balanceMinor: number;
   errors: EstimateValidationError[];
   isValid: boolean;
 }
@@ -190,6 +197,53 @@ function calculateDiscount(
   return 0n;
 }
 
+function calculateTax(
+  estimate: EstimateCalculationInput,
+  taxable: bigint,
+  errors: EstimateValidationError[]
+): { percentBasisPoints: number; tax: bigint } {
+  const parsedInput = estimate.taxInput === undefined ? undefined : parsePercentToBasisPoints(estimate.taxInput);
+  if (parsedInput && !parsedInput.ok) {
+    errors.push({ field: 'tax', message: parsedInput.error });
+    return { percentBasisPoints: 0, tax: 0n };
+  }
+  const basisPoints = parsedInput?.ok
+    ? parsedInput.value
+    : (estimate.taxPercentBasisPoints ?? 0);
+  if (!Number.isSafeInteger(basisPoints) || basisPoints < 0 || basisPoints > 10_000) {
+    errors.push({ field: 'tax', message: 'El porcentaje de impuestos debe estar entre 0 % y 100 %.' });
+    return { percentBasisPoints: 0, tax: 0n };
+  }
+  const rawTax = roundHalfUp(taxable * BigInt(basisPoints), BASIS_POINT_SCALE);
+  if (rawTax > MAX_SAFE_MINOR) {
+    errors.push({ field: 'tax', message: 'El importe de impuestos supera el máximo permitido.' });
+    return { percentBasisPoints: basisPoints, tax: 0n };
+  }
+  return { percentBasisPoints: basisPoints, tax: rawTax };
+}
+
+function calculateAdvance(
+  estimate: EstimateCalculationInput,
+  total: bigint,
+  errors: EstimateValidationError[]
+): bigint {
+  const parsedInput = estimate.advanceInput === undefined ? undefined : parsePriceToMinor(estimate.advanceInput);
+  if (parsedInput && !parsedInput.ok) {
+    errors.push({ field: 'advance', message: parsedInput.error });
+    return 0n;
+  }
+  const advanceMinor = parsedInput?.ok ? parsedInput.value : (estimate.advanceMinor ?? 0);
+  if (!validStoredMinor(advanceMinor)) {
+    errors.push({ field: 'advance', message: 'La seña debe ser un entero no negativo de centavos ARS dentro del rango seguro.' });
+    return 0n;
+  }
+  if (BigInt(advanceMinor) > total) {
+    errors.push({ field: 'advance', message: 'La seña no puede superar el total del presupuesto.' });
+    return total;
+  }
+  return BigInt(advanceMinor);
+}
+
 /** Calcula importes derivados sin mutar ni persistir el presupuesto de entrada. */
 export function calculateEstimate(estimate: EstimateCalculationInput): EstimateCalculation {
   const errors: EstimateValidationError[] = [];
@@ -254,6 +308,15 @@ export function calculateEstimate(estimate: EstimateCalculationInput): EstimateC
   }
   const subtotal = rawSubtotal > MAX_SAFE_MINOR ? MAX_SAFE_MINOR : rawSubtotal;
   const discount = calculateDiscount(estimate.discount, estimate.discountInput, subtotal, errors);
+  const taxable = subtotal - discount;
+  const { percentBasisPoints: taxPercentBasisPoints, tax } = calculateTax(estimate, taxable, errors);
+  const rawTotal = taxable + tax;
+  if (rawTotal > MAX_SAFE_MINOR) {
+    errors.push({ field: 'subtotal', message: 'El total general supera el importe máximo seguro.' });
+  }
+  const total = rawTotal > MAX_SAFE_MINOR ? MAX_SAFE_MINOR : rawTotal;
+  const advance = calculateAdvance(estimate, total, errors);
+  const balance = total - advance;
 
   return {
     lineSubtotals,
@@ -262,7 +325,12 @@ export function calculateEstimate(estimate: EstimateCalculationInput): EstimateC
     laborSubtotalMinor: safeMinor(laborSubtotal),
     subtotalMinor: safeMinor(subtotal),
     discountMinor: safeMinor(discount),
-    totalMinor: safeMinor(subtotal - discount),
+    taxableMinor: safeMinor(taxable),
+    taxPercentBasisPoints,
+    taxMinor: safeMinor(tax),
+    totalMinor: safeMinor(total),
+    advanceMinor: safeMinor(advance),
+    balanceMinor: safeMinor(balance),
     errors,
     isValid: errors.length === 0,
   };

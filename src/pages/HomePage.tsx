@@ -7,17 +7,17 @@ import {
   FileEdit,
   PlusCircle,
   Users,
-  WifiOff,
 } from 'lucide-react';
 import { BrandLogo } from '../components/BrandLogo';
 import { ChecklistStatusSummary } from '../components/ChecklistStatusSummary';
 import {
-  DEFAULT_TECHNICIAN,
   WORK_TYPE_LABELS,
   computeChecklistSummary,
   formatDisplayDate,
+  todayIsoDate,
 } from '../constants/checklist';
 import { db } from '../db/database';
+import { getTechnicianDisplayName } from '../db/technicianProfileRepo';
 import type { ServiceRecord } from '../types/domain';
 
 interface HomePageProps {
@@ -41,6 +41,7 @@ export function HomePage({
   }, []);
 
   const clientsCount = useLiveQuery(() => db.clients.count(), []) ?? 0;
+  const technicianName = useLiveQuery(() => getTechnicianDisplayName(), []) ?? '';
 
   const list = services ?? [];
   const drafts = list.filter((s) => s.status === 'borrador');
@@ -50,6 +51,11 @@ export function HomePage({
     ? computeChecklistSummary(latestDraft.checklist, latestDraft.sectors)
     : null;
   const recentServices = list.slice(0, 5);
+  const today = todayIsoDate();
+  const upcomingVisits = list
+    .filter((service) => service.nextMaintenanceDate && service.nextMaintenanceDate >= today)
+    .sort((a, b) => (a.nextMaintenanceDate ?? '').localeCompare(b.nextMaintenanceDate ?? ''))
+    .slice(0, 3);
 
   const currentMonth = new Date().toISOString().slice(0, 7);
   const servicesThisMonth = list.filter((s) => s.date.startsWith(currentMonth)).length;
@@ -63,20 +69,16 @@ export function HomePage({
       >
         <div className="flex items-center justify-between gap-3">
           <BrandLogo />
-          <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded bg-[#363636] border border-neutral-600 text-[11px] font-bold uppercase tracking-wider text-neutral-200 shrink-0">
-            <WifiOff className="w-3.5 h-3.5 text-[#FF8C00]" />
-            Offline
-          </span>
-        </div>
-
-        <div className="mt-4 flex items-center justify-between text-xs text-neutral-300">
-          <span>
-            Técnico: <strong className="text-white">{DEFAULT_TECHNICIAN}</strong>
-          </span>
-          <span className="tabular-nums uppercase tracking-wide">
+          <span className="text-xs text-neutral-300 tabular-nums">
             {finalized.length} finalizados
           </span>
         </div>
+
+        {technicianName && (
+          <p className="mt-3 text-xs text-neutral-300">
+            Técnico: <strong className="text-white">{technicianName}</strong>
+          </p>
+        )}
       </header>
 
       <main className="px-4 py-4 space-y-4 max-w-2xl mx-auto">
@@ -125,6 +127,36 @@ export function HomePage({
             </div>
             <ChevronRight className="w-5 h-5 text-[#FF8C00] shrink-0" />
           </button>
+        )}
+
+        {upcomingVisits.length > 0 && (
+          <section className="space-y-2">
+            <h2 className="font-display font-bold text-xl uppercase tracking-wide text-[#262626]">
+              Próximas visitas
+            </h2>
+            <div className="space-y-2">
+              {upcomingVisits.map((service) => (
+                <button
+                  key={service.id}
+                  type="button"
+                  onClick={() => onOpenService(service)}
+                  className="flex w-full items-center justify-between gap-3 rounded-md border border-neutral-300 bg-white p-3 text-left active:bg-neutral-50"
+                >
+                  <div className="min-w-0">
+                    <p className="truncate font-bold text-sm text-[#262626]">
+                      {service.clientName || 'Sin cliente asignado'}
+                    </p>
+                    <p className="truncate text-xs text-neutral-600">
+                      {service.address || service.locality || service.code}
+                    </p>
+                  </div>
+                  <span className="shrink-0 rounded bg-[#FFF1DF] px-2 py-1 text-xs font-bold tabular-nums text-[#8A4B00]">
+                    {formatDisplayDate(service.nextMaintenanceDate!)}
+                  </span>
+                </button>
+              ))}
+            </div>
+          </section>
         )}
 
         {/* Resumen numérico */}

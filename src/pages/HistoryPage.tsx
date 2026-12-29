@@ -8,13 +8,18 @@ import {
   WORK_TYPE_LABELS,
   computeChecklistSummary,
   formatDisplayDate,
+  todayIsoDate,
 } from '../constants/checklist';
 import { db } from '../db/database';
 import { listPhotosByService } from '../db/photosRepo';
 import { deleteService } from '../db/servicesRepo';
 import { selectIncludedReportContent } from '../services/documentInclusion';
 import { resolveDocumentMode } from '../services/documentCompatibility';
-import { generateServiceReport, type GeneratedPdf } from '../pdf/generateServiceReport';
+import { generateDocumentReport, documentShareTextFor, documentTitleFor } from '../pdf/generateDocument';
+import type { GeneratedPdf } from '../pdf/generateServiceReport';
+import { calculateEstimate } from '../services/estimateCalculations';
+import { formatArsMinor } from '../services/currencyFormatting';
+import { ESTIMATE_STATUS_LABELS, resolveEstimateStatus } from '../services/estimateStatus';
 import type { ServiceLifecycle, ServiceRecord } from '../types/domain';
 
 interface HistoryPageProps {
@@ -22,7 +27,7 @@ interface HistoryPageProps {
 }
 
 export function HistoryPage({ onOpenService }: HistoryPageProps) {
-  const [filter, setFilter] = useState<'todos' | ServiceLifecycle>('todos');
+  const [filter, setFilter] = useState<'todos' | ServiceLifecycle | 'proximas'>('todos');
   const [query, setQuery] = useState('');
   const [deleteTarget, setDeleteTarget] = useState<ServiceRecord | null>(null);
   const [pdfPreview, setPdfPreview] = useState<GeneratedPdf | null>(null);
@@ -39,9 +44,15 @@ export function HistoryPage({ onOpenService }: HistoryPageProps) {
     }, []) ?? [];
 
   const q = query.trim().toLowerCase();
-  const filtered = services.filter((s) => {
-    if (filter !== 'todos' && s.status !== filter) return false;
-    if (!q) return true;
+  const today = todayIsoDate();
+  const filtered = services
+    .filter((s) => {
+      if (filter === 'proximas') {
+        if (!s.nextMaintenanceDate || s.nextMaintenanceDate < today) return false;
+      } else if (filter !== 'todos' && s.status !== filter) {
+        return false;
+      }
+      if (!q) return true;
     return (
       s.code.toLowerCase().includes(q) ||
       s.clientName.toLowerCase().includes(q) ||
@@ -50,14 +61,19 @@ export function HistoryPage({ onOpenService }: HistoryPageProps) {
       WORK_TYPE_LABELS[s.workType].toLowerCase().includes(q)
     );
   });
+  const isProximas = filter === 'proximas';
+  const visibleServices = isProximas
+    ? [...filtered].sort((a, b) =>
+        (a.nextMaintenanceDate ?? '').localeCompare(b.nextMaintenanceDate ?? '')
+      )
+    : filtered;
 
   const handleQuickPdf = async (service: ServiceRecord) => {
-    if (resolveDocumentMode(service.documentMode) === 'presupuesto') return;
     const photos = await listPhotosByService(service.id);
     const includedContent = selectIncludedReportContent(service, photos);
-    const pdf = await generateServiceReport(includedContent.service, includedContent.photos);
-    setPdfTitle(`Informe Técnico ${service.code}`);
-    setPdfShareText(`RiegoPro - Informe técnico ${service.code} (${service.clientName || 'Cliente'})`);
+    const pdf = await generateDocumentReport(includedContent.service, includedContent.photos);
+    setPdfTitle(documentTitleFor(service));
+    setPdfShareText(documentShareTextFor(service));
     setPdfPreview(pdf);
   };
 
@@ -91,12 +107,13 @@ export function HistoryPage({ onOpenService }: HistoryPageProps) {
           />
         </div>
 
-        <div className="grid grid-cols-3 gap-1.5">
+        <div className="grid grid-cols-4 gap-1.5">
           {(
             [
               ['todos', 'Todos'],
               ['borrador', 'Borradores'],
               ['finalizado', 'Finalizados'],
+              ['proximas', 'Próximas'],
             ] as const
           ).map(([value, label]) => {
             const active = filter === value;
@@ -105,7 +122,7 @@ export function HistoryPage({ onOpenService }: HistoryPageProps) {
                 key={value}
                 type="button"
                 onClick={() => setFilter(value)}
-                className={`min-h-10 rounded text-xs font-bold uppercase tracking-wide ${
+                className={`min-h-10 rounded px-1 text-[11px] font-bold uppercase tracking-wide ${
                   active ? 'bg-[#FF8C00] text-[#262626]' : 'bg-[#363636] text-neutral-200'
                 }`}
               >
@@ -117,7 +134,7 @@ export function HistoryPage({ onOpenService }: HistoryPageProps) {
       </header>
 
       <main className="px-4 py-4 max-w-2xl mx-auto space-y-2.5">
-        {filtered.length === 0 ? (
+        {visibleServices.length === 0 ? (
           <div className="bg-white border border-dashed border-neutral-300 rounded-md p-6 text-center space-y-2">
             <p className="font-display font-bold text-lg uppercase text-[#262626]">
               Sin resultados
@@ -129,8 +146,12 @@ export function HistoryPage({ onOpenService }: HistoryPageProps) {
             </p>
           </div>
         ) : (
-          filtered.map((service) => {
+          visibleServices.map((service) => {
             const summary = computeChecklistSummary(service.checklist, service.sectors);
+            const isBudget = resolveDocumentMode(service.documentMode) === 'presupuesto';
+            const estimateTotal = isBudget
+              ? calculateEstimate(service.estimate ?? { currency: 'ARS', items: [] }).totalMinor
+              : 0;
             return (
               <article
                 key={service.id}
@@ -162,31 +183,40 @@ export function HistoryPage({ onOpenService }: HistoryPageProps) {
                     <p className="text-xs text-neutral-600 truncate tabular-nums">
                       {WORK_TYPE_LABELS[service.workType]} · {formatDisplayDate(service.date)}
                     </p>
-                    <p className="text-[11px] text-neutral-500 tabular-nums">
-                      Checklist: {summary.reviewed}/{summary.total} ·{' '}
-                      {summary.needsRepair > 0 ? `${summary.needsRepair} repar.` : 'Sin reparaciones'}
-                    </p>
+                    {isBudget ? (
+                      <p className="text-[11px] font-bold text-neutral-600 tabular-nums">
+                        {ESTIMATE_STATUS_LABELS[resolveEstimateStatus(service)]} · {formatArsMinor(estimateTotal)}
+                      </p>
+                    ) : (
+                      <p className="text-[11px] text-neutral-500 tabular-nums">
+                        Checklist: {summary.reviewed}/{summary.total} ·{' '}
+                        {summary.needsRepair > 0 ? `${summary.needsRepair} repar.` : 'Sin reparaciones'}
+                      </p>
+                    )}
+                    {service.nextMaintenanceDate && (
+                      <p className="inline-flex items-center rounded bg-[#FFF1DF] px-1.5 py-0.5 text-[10px] font-bold uppercase text-[#8A4B00] tabular-nums">
+                        Próximo: {formatDisplayDate(service.nextMaintenanceDate)}
+                      </p>
+                    )}
                   </div>
                   <ChevronRight className="w-5 h-5 text-neutral-400 shrink-0" />
                 </button>
 
-                <div className="border-t border-neutral-200 px-3 py-2">
-                  <ChecklistStatusSummary compact counts={summary} />
-                </div>
+                {!isBudget && (
+                  <div className="border-t border-neutral-200 px-3 py-2">
+                    <ChecklistStatusSummary compact counts={summary} />
+                  </div>
+                )}
 
                 <div className="border-t border-neutral-200 bg-[#FAFAFA] px-3 py-2 flex items-center justify-between gap-2">
-                  {resolveDocumentMode(service.documentMode) === 'presupuesto' ? (
-                    <span className="text-[10px] font-bold uppercase tracking-wide text-neutral-500">PDF de presupuesto pendiente</span>
-                  ) : (
-                    <button
-                      type="button"
-                      onClick={() => void handleQuickPdf(service)}
-                      className="min-h-9 px-3 rounded bg-[#262626] text-[#FF8C00] text-xs font-bold uppercase tracking-wide flex items-center gap-1.5"
-                    >
-                      <FileText className="w-3.5 h-3.5" />
-                      Generar PDF
-                    </button>
-                  )}
+                  <button
+                    type="button"
+                    onClick={() => void handleQuickPdf(service)}
+                    className="min-h-9 px-3 rounded bg-[#262626] text-[#FF8C00] text-xs font-bold uppercase tracking-wide flex items-center gap-1.5"
+                  >
+                    <FileText className="w-3.5 h-3.5" />
+                    {isBudget ? 'PDF presupuesto' : 'Generar PDF'}
+                  </button>
                   <button
                     type="button"
                     aria-label={`Eliminar servicio ${service.code}`}

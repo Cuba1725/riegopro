@@ -24,8 +24,8 @@ import { IncludeInDocumentToggle } from '../components/IncludeInDocumentToggle';
 import { MaterialsSection } from '../components/MaterialsSection';
 import { PdfPreviewModal } from '../components/PdfPreviewModal';
 import { PhotosSection } from '../components/PhotosSection';
+import { SignaturePad } from '../components/SignaturePad';
 import {
-  DEFAULT_TECHNICIAN,
   WORK_TYPES,
   WORK_TYPE_LABELS,
   computeChecklistSummary,
@@ -43,11 +43,13 @@ import { validateEstimateForFinalization } from '../services/estimateValidation'
 import { resolveEstimateLaborItems } from '../services/estimateCompatibility';
 import { formatArsMinor } from '../services/currencyFormatting';
 import { applyClientSelection, applyPropertySelection } from '../services/serviceEditorData';
-import { generateServiceReport, type GeneratedPdf } from '../pdf/generateServiceReport';
+import { generateDocumentReport, documentShareTextFor, documentTitleFor } from '../pdf/generateDocument';
+import type { GeneratedPdf } from '../pdf/generateServiceReport';
 import type {
   CheckStatus,
   ChecklistCategoryKey,
   Client,
+  ClientSignature,
   DocumentMode,
   MaterialItem,
   Property,
@@ -329,6 +331,10 @@ export function ServiceEditorPage({
     setFinalizationErrors([]);
   };
 
+  const handleSignatureChange = (clientSignature: ClientSignature | undefined) => {
+    patchService((prev) => ({ ...prev, clientSignature }));
+  };
+
   const handleRequestDocumentMode = (nextMode: DocumentMode) => {
     if (!service || resolveDocumentMode(service.documentMode) === nextMode) return;
     const activeMode = resolveDocumentMode(service.documentMode);
@@ -351,10 +357,6 @@ export function ServiceEditorPage({
 
   const handleGeneratePdf = async () => {
     if (!service) return;
-    if (resolveDocumentMode(service.documentMode) === 'presupuesto') {
-      setErrorMsg('La generación del PDF de presupuesto estará disponible en una implementación posterior.');
-      return;
-    }
     setErrorMsg(null);
     setGeneratingPdf(true);
     try {
@@ -362,7 +364,7 @@ export function ServiceEditorPage({
       const latestPhotos = await listPhotosByService(service.id);
       const latestService = (await getService(service.id)) ?? service;
       const includedContent = selectIncludedReportContent(latestService, latestPhotos);
-      const generated = await generateServiceReport(includedContent.service, includedContent.photos);
+      const generated = await generateDocumentReport(includedContent.service, includedContent.photos);
       setPdfPreview(generated);
     } catch (error) {
       setErrorMsg(error instanceof Error ? `No se pudo guardar o generar el PDF: ${error.message}. Reintenta la operación.` : 'No se pudo guardar o generar el PDF. Reintenta la operación.');
@@ -783,7 +785,7 @@ export function ServiceEditorPage({
                   </label>
                   <input
                     type="text"
-                    value={DEFAULT_TECHNICIAN}
+                    value={service.technician}
                     readOnly
                     className="w-full min-h-11 rounded border border-neutral-300 bg-neutral-100 px-3 text-sm font-bold text-[#262626] cursor-not-allowed"
                   />
@@ -998,9 +1000,16 @@ export function ServiceEditorPage({
                 </div>
               )}
             </section>
-            <p className="rounded border border-neutral-300 bg-white p-3 text-xs leading-relaxed text-neutral-600">
-              El borrador se guarda automáticamente en este dispositivo. El PDF de presupuesto se incorporará en una implementación posterior.
-            </p>
+            <button
+              type="button"
+              disabled={generatingPdf}
+              onClick={() => void handleGeneratePdf()}
+              className="flex min-h-12 w-full items-center justify-center gap-2 rounded-md border border-neutral-300 bg-white text-sm font-bold uppercase tracking-wide text-[#262626] active:bg-neutral-100 disabled:opacity-60"
+            >
+              <FileText className="h-4 w-4 text-[#FF8C00]" />
+              {generatingPdf ? 'Generando PDF…' : 'Vista previa del presupuesto'}
+            </button>
+            <SignaturePad value={service.clientSignature} onChange={handleSignatureChange} />
             <button type="button" onClick={handleRequestFinalize} className="flex min-h-14 w-full items-center justify-center gap-2 rounded-md border-2 border-[#262626] bg-[#FF8C00] text-sm font-bold uppercase tracking-wide text-[#262626] active:bg-[#E07B00]">
               <CheckCircle2 className="h-5 w-5" strokeWidth={2.5} /> Finalizar presupuesto
             </button>
@@ -1046,6 +1055,33 @@ export function ServiceEditorPage({
               </div>
             </section>
 
+            <section className="bg-white border border-neutral-300 rounded-md p-4 space-y-3">
+              <div>
+                <h2 className="font-display font-bold text-lg uppercase text-[#262626]">Próximo mantenimiento</h2>
+                <p className="text-xs text-neutral-600">Opcional. Queda visible en el historial y en el informe.</p>
+              </div>
+              <div className="flex items-center gap-2">
+                <input
+                  type="date"
+                  aria-label="Fecha del próximo mantenimiento"
+                  value={service.nextMaintenanceDate ?? ''}
+                  onChange={(event) => patchService((prev) => ({ ...prev, nextMaintenanceDate: event.target.value || undefined }))}
+                  className="flex-1 min-h-11 rounded border border-neutral-300 bg-[#F9F9F9] px-3 text-sm tabular-nums focus:border-[#FF8C00] focus:bg-white focus:outline-none"
+                />
+                {service.nextMaintenanceDate && (
+                  <button
+                    type="button"
+                    onClick={() => patchService((prev) => ({ ...prev, nextMaintenanceDate: undefined }))}
+                    className="min-h-11 rounded border border-neutral-300 px-3 text-xs font-bold uppercase text-neutral-600 active:bg-neutral-100"
+                  >
+                    Quitar
+                  </button>
+                )}
+              </div>
+            </section>
+
+            <SignaturePad value={service.clientSignature} onChange={handleSignatureChange} />
+
             <div className="space-y-2.5">
               <button
                 type="button"
@@ -1082,8 +1118,8 @@ export function ServiceEditorPage({
 
       <PdfPreviewModal
         pdf={pdfPreview}
-        title={`Informe Técnico ${service.code}`}
-        shareText={`RiegoPro - Informe técnico ${service.code} (${service.clientName || 'Cliente'})`}
+        title={documentTitleFor(service)}
+        shareText={documentShareTextFor(service)}
         onClose={() => setPdfPreview(null)}
       />
 

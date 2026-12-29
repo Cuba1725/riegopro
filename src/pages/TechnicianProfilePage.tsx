@@ -1,11 +1,12 @@
-import { useCallback, useEffect, useState } from 'react';
-import { ArrowLeft, Plus, Save, Trash2, UserRound } from 'lucide-react';
+import { useCallback, useEffect, useRef, useState } from 'react';
+import { ArrowLeft, Download, Plus, Save, Trash2, Upload, UserRound } from 'lucide-react';
 import { BrandLogo } from '../components/BrandLogo';
 import {
   createEmptyTechnicianProfile,
   getTechnicianProfile,
   saveTechnicianProfile,
 } from '../db/technicianProfileRepo';
+import { exportBackup, importBackupFile } from '../services/backup';
 import type { TechnicianProfile } from '../types/domain';
 
 interface TechnicianProfilePageProps {
@@ -23,6 +24,10 @@ export function TechnicianProfilePage({ onBack }: TechnicianProfilePageProps) {
   const [saveError, setSaveError] = useState<string | null>(null);
   const [saveSucceeded, setSaveSucceeded] = useState(false);
   const [saving, setSaving] = useState(false);
+  const [backupBusy, setBackupBusy] = useState(false);
+  const [backupMessage, setBackupMessage] = useState<string | null>(null);
+  const [backupError, setBackupError] = useState<string | null>(null);
+  const restoreInputRef = useRef<HTMLInputElement | null>(null);
   const hasUnsavedChanges = !loading && JSON.stringify(profile) !== JSON.stringify(savedProfile);
 
   const loadProfile = useCallback(async () => {
@@ -100,6 +105,43 @@ export function TechnicianProfilePage({ onBack }: TechnicianProfilePageProps) {
 
   const removeNetwork = (index: number) => {
     updateField('otherSocialNetworks', profile.otherSocialNetworks.filter((_, i) => i !== index));
+  };
+
+  const handleExportBackup = async () => {
+    setBackupBusy(true);
+    setBackupMessage(null);
+    setBackupError(null);
+    try {
+      const result = await exportBackup();
+      setBackupMessage(result.message);
+    } catch (error) {
+      setBackupError(error instanceof Error ? `No se pudo exportar el respaldo: ${error.message}` : 'No se pudo exportar el respaldo.');
+    } finally {
+      setBackupBusy(false);
+    }
+  };
+
+  const handleRestoreFile = async (file: File) => {
+    setBackupMessage(null);
+    setBackupError(null);
+    const confirmed = window.confirm(
+      'Restaurar este respaldo reemplazará TODOS los datos actuales del dispositivo (clientes, servicios, fotos y configuración). ¿Quieres continuar?'
+    );
+    if (!confirmed) return;
+    setBackupBusy(true);
+    try {
+      const summary = await importBackupFile(file);
+      const reloaded = await getTechnicianProfile();
+      setProfile(reloaded);
+      setSavedProfile(reloaded);
+      setBackupMessage(
+        `Respaldo restaurado: ${summary.clients} clientes, ${summary.services} servicios y ${summary.photos} fotos.`
+      );
+    } catch (error) {
+      setBackupError(error instanceof Error ? `No se pudo restaurar el respaldo: ${error.message}` : 'No se pudo restaurar el respaldo.');
+    } finally {
+      setBackupBusy(false);
+    }
   };
 
   const requestBack = () => {
@@ -259,6 +301,49 @@ export function TechnicianProfilePage({ onBack }: TechnicianProfilePageProps) {
                   </div>
                 )}
               </div>
+            </section>
+
+            <section className="space-y-3 rounded-md border border-neutral-300 bg-white p-4">
+              <div>
+                <h2 className="font-display text-lg font-bold uppercase text-[#262626]">Datos y respaldo</h2>
+                <p className="mt-1 text-xs leading-relaxed text-neutral-600">
+                  Guarda una copia completa de clientes, servicios, fotos y perfil para recuperarla si cambiás de teléfono o reinstalás la app.
+                </p>
+              </div>
+              <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
+                <button
+                  type="button"
+                  disabled={backupBusy}
+                  onClick={() => void handleExportBackup()}
+                  className="flex min-h-12 items-center justify-center gap-2 rounded-md border border-neutral-300 bg-[#F4F4F4] px-3 text-xs font-bold uppercase tracking-wide text-[#262626] active:bg-neutral-200 disabled:opacity-50"
+                >
+                  <Download className="h-4 w-4 text-[#FF8C00]" />
+                  {backupBusy ? 'Procesando…' : 'Exportar respaldo'}
+                </button>
+                <button
+                  type="button"
+                  disabled={backupBusy}
+                  onClick={() => restoreInputRef.current?.click()}
+                  className="flex min-h-12 items-center justify-center gap-2 rounded-md border border-neutral-300 bg-[#F4F4F4] px-3 text-xs font-bold uppercase tracking-wide text-[#262626] active:bg-neutral-200 disabled:opacity-50"
+                >
+                  <Upload className="h-4 w-4 text-[#FF8C00]" />
+                  Restaurar respaldo
+                </button>
+              </div>
+              <input
+                ref={restoreInputRef}
+                type="file"
+                accept=".json,application/json"
+                aria-label="Archivo de respaldo"
+                className="hidden"
+                onChange={(event) => {
+                  const file = event.target.files?.[0];
+                  event.target.value = '';
+                  if (file) void handleRestoreFile(file);
+                }}
+              />
+              {backupMessage && <p role="status" className="rounded border border-emerald-300 bg-emerald-50 px-3 py-2 text-sm text-emerald-800">{backupMessage}</p>}
+              {backupError && <p role="alert" className="rounded border border-red-300 bg-red-50 px-3 py-2 text-sm text-red-800">{backupError}</p>}
             </section>
 
             <div className="space-y-2 pb-2">

@@ -77,12 +77,39 @@ export async function compressImageToBlob(
   }
 }
 
+function arrayBufferToBase64(buffer: ArrayBuffer): string {
+  const bytes = new Uint8Array(buffer);
+  let binary = '';
+  const chunkSize = 0x8000;
+  for (let index = 0; index < bytes.length; index += chunkSize) {
+    binary += String.fromCharCode(...bytes.subarray(index, index + chunkSize));
+  }
+  return btoa(binary);
+}
+
 export function blobToDataUrl(blob: Blob): Promise<string> {
   return new Promise((resolve, reject) => {
-    const reader = new FileReader();
-    reader.onload = () => resolve(String(reader.result));
-    reader.onerror = () => reject(new Error('No se pudo leer la imagen local.'));
-    reader.readAsDataURL(blob);
+    const fallback = () => {
+      if (typeof blob.arrayBuffer !== 'function') {
+        reject(new Error('No se pudo leer la imagen local.'));
+        return;
+      }
+      blob
+        .arrayBuffer()
+        .then((buffer) => {
+          const mimeType = blob.type || 'application/octet-stream';
+          resolve(`data:${mimeType};base64,${arrayBufferToBase64(buffer)}`);
+        })
+        .catch(() => reject(new Error('No se pudo leer la imagen local.')));
+    };
+    try {
+      const reader = new FileReader();
+      reader.onload = () => resolve(String(reader.result));
+      reader.onerror = () => fallback();
+      reader.readAsDataURL(blob);
+    } catch {
+      fallback();
+    }
   });
 }
 

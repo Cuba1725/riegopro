@@ -1,7 +1,24 @@
 import { db } from './database';
 import type { TechnicianProfile, TechnicianSocialNetwork } from '../types/domain';
+import { DEFAULT_TECHNICIAN } from '../constants/checklist';
 
 export const TECHNICIAN_PROFILE_SETTING_KEY = 'technician_profile';
+
+/** Nombre visible del técnico; usa el perfil configurado o el valor histórico por defecto. */
+export function resolveTechnicianDisplayName(profile: TechnicianProfile): string {
+  const fullName = [profile.firstName, profile.lastName].filter(Boolean).join(' ').trim();
+  return fullName || DEFAULT_TECHNICIAN;
+}
+
+/** Lee el nombre visible del perfil guardado sin lanzar si el almacenamiento falla. */
+export async function getTechnicianDisplayName(): Promise<string> {
+  try {
+    const setting = await db.settings.get(TECHNICIAN_PROFILE_SETTING_KEY);
+    return resolveTechnicianDisplayName(parseTechnicianProfileSetting(setting?.value));
+  } catch {
+    return DEFAULT_TECHNICIAN;
+  }
+}
 
 export function createEmptyTechnicianProfile(): TechnicianProfile {
   return {

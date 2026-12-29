@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { useLiveQuery } from 'dexie-react-hooks';
 import {
   ArrowLeft,
+  CheckCircle2,
   Copy,
   FileEdit,
   FileText,
@@ -23,13 +24,25 @@ import { listPhotosByService } from '../db/photosRepo';
 import { selectIncludedReportContent } from '../services/documentInclusion';
 import { resolveDocumentMode } from '../services/documentCompatibility';
 import {
+  convertEstimateToMaintenanceDraft,
   deleteService,
   duplicateServiceAsDraft,
   getService,
   reopenServiceAsDraft,
+  saveService,
+  updateEstimateStatus,
 } from '../db/servicesRepo';
-import { generateServiceReport, type GeneratedPdf } from '../pdf/generateServiceReport';
-import type { ServiceRecord } from '../types/domain';
+import { calculateEstimate } from '../services/estimateCalculations';
+import { resolveEstimateLaborItems } from '../services/estimateCompatibility';
+import { formatArsMinor } from '../services/currencyFormatting';
+import {
+  ESTIMATE_STATUS_LIST,
+  ESTIMATE_STATUS_LABELS,
+  resolveEstimateStatus,
+} from '../services/estimateStatus';
+import { generateDocumentReport, documentShareTextFor, documentTitleFor } from '../pdf/generateDocument';
+import type { GeneratedPdf } from '../pdf/generateServiceReport';
+import type { EstimateStatus, ServiceRecord } from '../types/domain';
 
 interface ServiceDetailPageProps {
   serviceId: string;
@@ -50,6 +63,8 @@ export function ServiceDetailPage({
   const [generatingPdf, setGeneratingPdf] = useState(false);
   const [confirmReopen, setConfirmReopen] = useState(false);
   const [confirmDelete, setConfirmDelete] = useState(false);
+  const [confirmConvert, setConfirmConvert] = useState(false);
+  const [statusBusy, setStatusBusy] = useState(false);
 
   const photos = useLiveQuery(() => listPhotosByService(serviceId), [serviceId]) ?? [];
 
@@ -68,16 +83,42 @@ export function ServiceDetailPage({
 
   const handleGeneratePdf = async () => {
     if (!service) return;
-    if (resolveDocumentMode(service.documentMode) === 'presupuesto') return;
     setGeneratingPdf(true);
     try {
       const latestPhotos = await listPhotosByService(service.id);
       const includedContent = selectIncludedReportContent(service, latestPhotos);
-      const generated = await generateServiceReport(includedContent.service, includedContent.photos);
+      const generated = await generateDocumentReport(includedContent.service, includedContent.photos);
       setPdfPreview(generated);
     } finally {
       setGeneratingPdf(false);
     }
+  };
+
+  const handleEstimateStatusChange = async (status: EstimateStatus) => {
+    if (!service || statusBusy) return;
+    setStatusBusy(true);
+    try {
+      const updated = await updateEstimateStatus(service.id, status);
+      setService(updated);
+    } finally {
+      setStatusBusy(false);
+    }
+  };
+
+  const handleConvertToMaintenance = async () => {
+    if (!service) return;
+    setConfirmConvert(false);
+    const draft = await convertEstimateToMaintenanceDraft(service.id);
+    onEditDraft(draft.id);
+  };
+
+  const handleNextMaintenanceChange = async (value: string) => {
+    if (!service) return;
+    const updated = await saveService({
+      ...service,
+      nextMaintenanceDate: value || undefined,
+    });
+    setService(updated);
   };
 
   const handleReopen = async () => {
@@ -167,19 +208,19 @@ export function ServiceDetailPage({
       <main className="px-4 py-4 max-w-2xl mx-auto space-y-4">
         {/* Acciones principales */}
         <div className="space-y-2.5">
-          {resolveDocumentMode(service.documentMode) === 'presupuesto' ? (
-            <p className="rounded border border-neutral-300 bg-white p-3 text-center text-xs font-medium text-neutral-600">El PDF de presupuesto se incorporará en una implementación posterior.</p>
-          ) : (
-            <button
-              type="button"
-              disabled={generatingPdf}
-              onClick={() => void handleGeneratePdf()}
-              className="w-full min-h-14 rounded-md bg-[#FF8C00] text-[#262626] border-2 border-[#262626] font-bold text-sm uppercase tracking-wide flex items-center justify-center gap-2 active:bg-[#E07B00]"
-            >
-              <FileText className="w-5 h-5" />
-              {generatingPdf ? 'Generando PDF…' : 'Generar / compartir PDF'}
-            </button>
-          )}
+          <button
+            type="button"
+            disabled={generatingPdf}
+            onClick={() => void handleGeneratePdf()}
+            className="w-full min-h-14 rounded-md bg-[#FF8C00] text-[#262626] border-2 border-[#262626] font-bold text-sm uppercase tracking-wide flex items-center justify-center gap-2 active:bg-[#E07B00]"
+          >
+            <FileText className="w-5 h-5" />
+            {generatingPdf
+              ? 'Generando PDF…'
+              : resolveDocumentMode(service.documentMode) === 'presupuesto'
+                ? 'Generar / compartir presupuesto'
+                : 'Generar / compartir PDF'}
+          </button>
 
           <div className="grid grid-cols-2 gap-2.5">
             <button
@@ -223,6 +264,164 @@ export function ServiceDetailPage({
             <span className="text-neutral-500">Técnico:</span> {service.technician}
           </p>
         </section>
+
+        {resolveDocumentMode(service.documentMode) === 'presupuesto' && (() => {
+          const estimate = service.estimate ?? { currency: 'ARS' as const, items: [] };
+          const calculation = calculateEstimate(estimate);
+          const status = resolveEstimateStatus(service);
+          const laborItems = resolveEstimateLaborItems(estimate).filter((item) => item.includedInDocument ?? true);
+          const items = estimate.items.filter((item) => item.includedInDocument ?? true);
+          const history = service.estimateStatusHistory ?? [];
+          return (
+            <>
+              <section className="bg-white border border-neutral-300 rounded-md p-3.5 space-y-3">
+                <div className="flex items-start justify-between gap-2">
+                  <h2 className="font-display font-bold text-lg uppercase text-[#262626]">Estado del presupuesto</h2>
+                  <span className="rounded bg-[#FF8C00] px-2 py-0.5 text-[10px] font-bold uppercase text-[#262626]">
+                    {ESTIMATE_STATUS_LABELS[status]}
+                  </span>
+                </div>
+                <div className="grid grid-cols-2 gap-1.5 sm:grid-cols-5">
+                  {ESTIMATE_STATUS_LIST.map((option) => (
+                    <button
+                      key={option.value}
+                      type="button"
+                      disabled={statusBusy}
+                      onClick={() => void handleEstimateStatusChange(option.value)}
+                      className={`min-h-10 rounded border px-2 text-[11px] font-bold uppercase ${
+                        status === option.value
+                          ? 'border-[#262626] bg-[#262626] text-[#FF8C00]'
+                          : 'border-neutral-300 bg-[#F4F4F4] text-[#262626] active:bg-neutral-200'
+                      } disabled:opacity-60`}
+                    >
+                      {option.label}
+                    </button>
+                  ))}
+                </div>
+                {history.length > 0 && (
+                  <p className="text-[11px] text-neutral-500 tabular-nums">
+                    Último cambio: {formatDisplayDate(history[history.length - 1].at.slice(0, 10))}
+                  </p>
+                )}
+                {status === 'aprobado' && (
+                  <button
+                    type="button"
+                    onClick={() => setConfirmConvert(true)}
+                    className="flex min-h-11 w-full items-center justify-center gap-2 rounded-md border border-[#262626] bg-[#262626] px-3 text-xs font-bold uppercase text-[#FF8C00] active:bg-neutral-700"
+                  >
+                    <CheckCircle2 className="w-4 h-4" />
+                    Crear servicio de mantenimiento desde este presupuesto
+                  </button>
+                )}
+              </section>
+
+              <section className="bg-white border border-neutral-300 rounded-md p-3.5 space-y-3 text-sm">
+                <h2 className="font-display font-bold text-lg uppercase text-[#262626] border-b border-neutral-200 pb-1.5">
+                  Detalle del presupuesto
+                </h2>
+                {estimate.workDescription?.trim() && (
+                  <p className="whitespace-pre-wrap text-[#262626]">{estimate.workDescription}</p>
+                )}
+                {items.length === 0 && laborItems.length === 0 ? (
+                  <p className="text-neutral-500 italic">Sin conceptos incluidos.</p>
+                ) : (
+                  <div className="divide-y divide-neutral-200">
+                    {items.map((item) => {
+                      const line = calculation.lineSubtotals.find((entry) => entry.itemId === item.id);
+                      return (
+                        <div key={item.id} className="py-2 flex items-start justify-between gap-3">
+                          <div className="min-w-0">
+                            <p className="font-bold text-[#262626]">{item.description || '—'}</p>
+                            <p className="text-xs text-neutral-500">
+                              {item.kind === 'material' ? 'Material' : 'Trabajo'} · {item.quantity} {item.unit}
+                            </p>
+                          </div>
+                          <span className="font-bold tabular-nums whitespace-nowrap text-[#262626]">
+                            {formatArsMinor(line?.subtotalMinor ?? 0)}
+                          </span>
+                        </div>
+                      );
+                    })}
+                    {laborItems.map((item) => {
+                      const line = calculation.lineSubtotals.find((entry) => entry.itemId === item.id);
+                      return (
+                        <div key={item.id} className="py-2 flex items-start justify-between gap-3">
+                          <div className="min-w-0">
+                            <p className="font-bold text-[#262626]">{item.description || '—'}</p>
+                            <p className="text-xs text-neutral-500">Mano de obra</p>
+                          </div>
+                          <span className="font-bold tabular-nums whitespace-nowrap text-[#262626]">
+                            {formatArsMinor(line?.subtotalMinor ?? 0)}
+                          </span>
+                        </div>
+                      );
+                    })}
+                  </div>
+                )}
+                <dl className="space-y-1.5 border-t border-neutral-200 pt-2 text-sm tabular-nums">
+                  <div className="flex justify-between gap-3"><dt className="text-neutral-600">Subtotal</dt><dd>{formatArsMinor(calculation.subtotalMinor)}</dd></div>
+                  <div className="flex justify-between gap-3"><dt className="text-neutral-600">Descuento</dt><dd>− {formatArsMinor(calculation.discountMinor)}</dd></div>
+                  {calculation.taxMinor > 0 && (
+                    <div className="flex justify-between gap-3">
+                      <dt className="text-neutral-600">{estimate.taxLabel?.trim() || 'Impuestos'} ({calculation.taxPercentBasisPoints / 100} %)</dt>
+                      <dd>{formatArsMinor(calculation.taxMinor)}</dd>
+                    </div>
+                  )}
+                  <div className="flex justify-between gap-3 border-t border-neutral-200 pt-2 text-base font-bold">
+                    <dt>Total</dt><dd>{formatArsMinor(calculation.totalMinor)}</dd>
+                  </div>
+                  {calculation.advanceMinor > 0 && (
+                    <>
+                      <div className="flex justify-between gap-3"><dt className="text-neutral-600">Seña / anticipo</dt><dd>− {formatArsMinor(calculation.advanceMinor)}</dd></div>
+                      <div className="flex justify-between gap-3 font-bold"><dt>Saldo a abonar</dt><dd>{formatArsMinor(calculation.balanceMinor)}</dd></div>
+                    </>
+                  )}
+                </dl>
+                {estimate.paymentTerms?.trim() && (
+                  <p className="text-xs text-neutral-600"><strong>Forma de pago:</strong> {estimate.paymentTerms}</p>
+                )}
+                {estimate.commercialObservations?.trim() && (
+                  <p className="text-xs text-neutral-600 whitespace-pre-wrap"><strong>Observaciones:</strong> {estimate.commercialObservations}</p>
+                )}
+                {estimate.validityDays ? (
+                  <p className="text-xs text-neutral-600">Validez: {estimate.validityDays} días</p>
+                ) : null}
+              </section>
+            </>
+          );
+        })()}
+
+        <section className="bg-white border border-neutral-300 rounded-md p-3.5 space-y-2">
+          <h2 className="font-display font-bold text-lg uppercase text-[#262626]">Próximo mantenimiento</h2>
+          <div className="flex items-center gap-2">
+            <input
+              type="date"
+              aria-label="Fecha del próximo mantenimiento"
+              value={service.nextMaintenanceDate ?? ''}
+              onChange={(event) => void handleNextMaintenanceChange(event.target.value)}
+              className="flex-1 min-h-11 rounded border border-neutral-300 bg-[#F9F9F9] px-3 text-sm tabular-nums focus:border-[#FF8C00] focus:bg-white focus:outline-none"
+            />
+            {service.nextMaintenanceDate && (
+              <button
+                type="button"
+                onClick={() => void handleNextMaintenanceChange('')}
+                className="min-h-11 rounded border border-neutral-300 px-3 text-xs font-bold uppercase text-neutral-600 active:bg-neutral-100"
+              >
+                Quitar
+              </button>
+            )}
+          </div>
+        </section>
+
+        {service.clientSignature?.dataUrl && (
+          <section className="bg-white border border-neutral-300 rounded-md p-3.5 space-y-2">
+            <h2 className="font-display font-bold text-lg uppercase text-[#262626]">Conformidad del cliente</h2>
+            <img src={service.clientSignature.dataUrl} alt="Firma del cliente" className="h-28 w-full max-w-xs rounded border border-neutral-200 bg-white object-contain" />
+            <p className="text-xs text-neutral-600">
+              {service.clientSignature.signerName || 'Cliente'} · {formatDisplayDate(service.clientSignature.signedAt.slice(0, 10))}
+            </p>
+          </section>
+        )}
 
         {/* Métricas */}
         <section className="space-y-2" aria-label="Resumen del checklist">
@@ -365,8 +564,8 @@ export function ServiceDetailPage({
 
       <PdfPreviewModal
         pdf={pdfPreview}
-        title={`Informe Técnico ${service.code}`}
-        shareText={`RiegoPro - Informe técnico ${service.code} (${service.clientName})`}
+        title={documentTitleFor(service)}
+        shareText={documentShareTextFor(service)}
         onClose={() => setPdfPreview(null)}
       />
 
@@ -378,6 +577,16 @@ export function ServiceDetailPage({
         confirmLabel="Reabrir"
         onConfirm={() => void handleReopen()}
         onCancel={() => setConfirmReopen(false)}
+      />
+
+      <ConfirmDialog
+        open={confirmConvert}
+        title="Crear servicio de mantenimiento"
+        destructive={false}
+        message="Se creará un nuevo borrador de mantenimiento con los datos del cliente, la descripción del trabajo y los materiales del presupuesto. El presupuesto original se conserva sin cambios."
+        confirmLabel="Crear borrador"
+        onConfirm={() => void handleConvertToMaintenance()}
+        onCancel={() => setConfirmConvert(false)}
       />
 
       <ConfirmDialog
