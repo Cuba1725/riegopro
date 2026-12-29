@@ -107,4 +107,37 @@ describe('ciclo comercial del presupuesto', () => {
     const dispatched = await generateDocumentReport(service);
     expect(dispatched.fileName).toBe(result.fileName);
   });
+
+  it('incrusta una firma PNG real en el PDF de presupuesto', async () => {
+    const service = await createServiceDraft({ documentMode: 'presupuesto' });
+    service.clientName = 'Cliente Firma';
+    service.status = 'finalizado';
+    service.estimate = {
+      currency: 'ARS',
+      items: [{ id: 'i1', kind: 'trabajo', description: 'Instalación', quantity: '1', unit: 'servicio', unitPriceMinor: 100000 }],
+    };
+    service.estimateStatus = 'aprobado';
+
+    const withoutSignature = await generateEstimateReport(service);
+    const withoutText = await withoutSignature.blob.text();
+    const imagesWithout = (withoutText.match(/\/Subtype \/Image\b/g) ?? []).length;
+
+    const signed = {
+      ...service,
+      clientSignature: {
+        dataUrl:
+          'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAHgAAAAoCAYAAAA16j4lAAAAfElEQVR42u3Wuw0AIAhAQaZh/w21stbG+OFewgJeUCMWysw2JnS8bR6g70QGbZtB22bQtbcZdJFtBn0X9NtXhqbn/8fboCKfAIEWaIEWaIEGDRq0QAu0tkP9PoABAwYsbzRogRZogRZogRZogRZo0KBBC7RAC7RAC7Teh+5qPMHIe338nAAAAABJRU5ErkJggg==',
+        signerName: 'María López',
+        signedAt: '2026-12-28T10:00:00.000Z',
+      },
+    };
+    const withSignature = await generateEstimateReport(signed);
+    const withText = await withSignature.blob.text();
+    const imagesWith = (withText.match(/\/Subtype \/Image\b/g) ?? []).length;
+
+    expect(withSignature.fileName).toBe(withoutSignature.fileName);
+    expect(withText.startsWith('%PDF-')).toBe(true);
+    expect(imagesWith).toBeGreaterThan(imagesWithout);
+    expect(withSignature.blob.size).toBeGreaterThan(withoutSignature.blob.size);
+  });
 });

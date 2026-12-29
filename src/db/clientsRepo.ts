@@ -1,5 +1,7 @@
 import { db } from './database';
 import type { Client, Property } from '../types/domain';
+import { notifyLocalDataChanged } from '../services/syncEvents';
+import { enqueueSyncDelete } from './syncQueue';
 
 export interface CreateClientInput {
   name: string;
@@ -57,6 +59,7 @@ export async function createClientWithProperty(
     await db.clients.add(client);
     if (property) await db.properties.add(property);
   });
+  notifyLocalDataChanged();
   return { client, property };
 }
 
@@ -76,6 +79,7 @@ export async function createClient(input: CreateClientInput): Promise<Client> {
     updatedAt: now,
   };
   await db.clients.add(client);
+  notifyLocalDataChanged();
   return client;
 }
 
@@ -99,6 +103,7 @@ export async function updateClient(
     throw new Error('El nombre del cliente es obligatorio.');
   }
   await db.clients.put(updated);
+  notifyLocalDataChanged();
   return updated;
 }
 
@@ -107,10 +112,15 @@ export async function updateClient(
  * NO se borran porque conservan su snapshot (clientName, phone, address, locality).
  */
 export async function deleteClient(id: string): Promise<void> {
+  const propertyIds = await db.properties.where('clientId').equals(id).primaryKeys();
   await db.transaction('rw', db.clients, db.properties, async () => {
     await db.properties.where('clientId').equals(id).delete();
     await db.clients.delete(id);
   });
+  await enqueueSyncDelete('clients', id);
+  for (const propertyId of propertyIds) {
+    await enqueueSyncDelete('properties', propertyId);
+  }
 }
 
 export async function listClients(): Promise<Client[]> {
@@ -139,6 +149,7 @@ export async function createProperty(input: CreatePropertyInput): Promise<Proper
     updatedAt: now,
   };
   await db.properties.add(property);
+  notifyLocalDataChanged();
   return property;
 }
 
@@ -162,11 +173,13 @@ export async function updateProperty(
     throw new Error('La dirección de la propiedad es obligatoria.');
   }
   await db.properties.put(updated);
+  notifyLocalDataChanged();
   return updated;
 }
 
 export async function deleteProperty(id: string): Promise<void> {
   await db.properties.delete(id);
+  await enqueueSyncDelete('properties', id);
 }
 
 export async function listPropertiesByClient(clientId: string): Promise<Property[]> {

@@ -13,39 +13,44 @@ export function BottomNav({ currentView, onNavigate, onNewService }: BottomNavPr
   const isHistory = currentView === 'history' || currentView === 'service-detail';
 
   const itemClass = (active: boolean) =>
-    `flex flex-col items-center justify-center gap-1 flex-1 min-h-[60px] text-[11px] font-medium transition-colors ${
+    `relative flex min-h-[60px] flex-1 flex-col items-center justify-center gap-1 text-[11px] font-medium transition-colors ${
       active
-        ? 'text-[#FF8C00]'
-        : 'text-neutral-300 active:text-white'
+        ? 'text-[#262626]'
+        : 'text-neutral-500 active:text-[#262626]'
     }`;
+
+  const indicator = <span className="absolute top-0 h-0.5 w-8 rounded-full bg-[#FF8C00]" aria-hidden="true" />;
 
   return (
     <nav
       aria-label="Navegación principal"
-      className="no-print fixed bottom-0 inset-x-0 z-30 bg-[#262626] border-t border-neutral-700 flex items-stretch"
+      className="no-print fixed inset-x-0 bottom-0 z-30 flex items-stretch border-t border-[#DADADA] bg-[#F4F4F4]"
       style={{ paddingBottom: 'var(--rp-safe-bottom)' }}
     >
       <button type="button" className={itemClass(isHome)} onClick={() => onNavigate('home')}>
-        <Home className="w-5 h-5" strokeWidth={isHome ? 2.6 : 2} />
+        {isHome && indicator}
+        <Home className="h-5 w-5" strokeWidth={isHome ? 2.6 : 2} />
         <span>Inicio</span>
       </button>
 
       <button
         type="button"
-        className="flex flex-col items-center justify-center gap-1 flex-1 min-h-[60px] text-[11px] font-semibold text-[#262626] bg-[#FF8C00] active:bg-[#E07B00]"
+        className="flex min-h-[60px] flex-1 flex-col items-center justify-center gap-1 text-[11px] font-semibold text-[#262626] active:bg-[#E07B00] bg-[#FF8C00]"
         onClick={onNewService}
       >
-        <PlusCircle className="w-5 h-5" strokeWidth={2.5} />
+        <PlusCircle className="h-5 w-5" strokeWidth={2.5} />
         <span>Nuevo</span>
       </button>
 
       <button type="button" className={itemClass(isClients)} onClick={() => onNavigate('clients')}>
-        <Users className="w-5 h-5" strokeWidth={isClients ? 2.6 : 2} />
+        {isClients && indicator}
+        <Users className="h-5 w-5" strokeWidth={isClients ? 2.6 : 2} />
         <span>Clientes</span>
       </button>
 
       <button type="button" className={itemClass(isHistory)} onClick={() => onNavigate('history')}>
-        <ClipboardList className="w-5 h-5" strokeWidth={isHistory ? 2.6 : 2} />
+        {isHistory && indicator}
+        <ClipboardList className="h-5 w-5" strokeWidth={isHistory ? 2.6 : 2} />
         <span>Historial</span>
       </button>
     </nav>

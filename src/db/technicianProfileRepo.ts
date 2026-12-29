@@ -1,8 +1,10 @@
 import { db } from './database';
 import type { TechnicianProfile, TechnicianSocialNetwork } from '../types/domain';
 import { DEFAULT_TECHNICIAN } from '../constants/checklist';
+import { notifyLocalDataChanged, notifyProfileUpdated } from '../services/syncEvents';
 
 export const TECHNICIAN_PROFILE_SETTING_KEY = 'technician_profile';
+export const TECHNICIAN_PROFILE_UPDATED_AT_KEY = 'technician_profile_updated_at';
 
 /** Nombre visible del técnico; usa el perfil configurado o el valor histórico por defecto. */
 export function resolveTechnicianDisplayName(profile: TechnicianProfile): string {
@@ -90,11 +92,66 @@ export async function saveTechnicianProfile(
     throw new Error('El perfil del técnico tiene un formato inválido.');
   }
   const normalized = normalizeProfile(profile);
-  await db.settings.put({
-    key: TECHNICIAN_PROFILE_SETTING_KEY,
-    value: JSON.stringify(normalized),
+  const updatedAt = new Date().toISOString();
+  await db.transaction('rw', db.settings, async () => {
+    await db.settings.put({
+      key: TECHNICIAN_PROFILE_SETTING_KEY,
+      value: JSON.stringify(normalized),
+    });
+    await db.settings.put({
+      key: TECHNICIAN_PROFILE_UPDATED_AT_KEY,
+      value: updatedAt,
+    });
   });
+  notifyLocalDataChanged();
   return normalized;
+}
+
+/** Fecha de la última modificación local del perfil (para resolver sincronización). */
+export async function getTechnicianProfileUpdatedAt(): Promise<string> {
+  const setting = await db.settings.get(TECHNICIAN_PROFILE_UPDATED_AT_KEY);
+  return setting?.value ?? '';
+}
+
+/**
+ * Guarda un perfil recibido desde Google/Firestore sin marcarlo como cambio local
+ * pendiente ni disparar una nueva sincronización.
+ */
+export async function saveTechnicianProfileFromCloud(
+  profile: TechnicianProfile,
+  updatedAt: string
+): Promise<TechnicianProfile> {
+  if (!isTechnicianProfile(profile)) {
+    throw new Error('El perfil recibido tiene un formato inválido.');
+  }
+  const normalized = normalizeProfile(profile);
+  await db.transaction('rw', db.settings, async () => {
+    await db.settings.put({
+      key: TECHNICIAN_PROFILE_SETTING_KEY,
+      value: JSON.stringify(normalized),
+    });
+    await db.settings.put({
+      key: TECHNICIAN_PROFILE_UPDATED_AT_KEY,
+      value: updatedAt,
+    });
+  });
+  notifyProfileUpdated();
+  return normalized;
+}
+
+/** Indica si el perfil tiene algún dato cargado por el usuario. */
+export function hasTechnicianProfileContent(profile: TechnicianProfile): boolean {
+  return Boolean(
+    profile.firstName.trim() ||
+    profile.lastName.trim() ||
+    profile.phone.trim() ||
+    profile.whatsapp.trim() ||
+    profile.instagram.trim() ||
+    profile.email.trim() ||
+    profile.website.trim() ||
+    profile.specialty.trim() ||
+    profile.otherSocialNetworks.some((network) => network.name.trim() || network.value.trim())
+  );
 }
 
 /** Interpreta el setting dentro de una transacción que ya incluye settings. */

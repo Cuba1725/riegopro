@@ -60,6 +60,7 @@ export function ServiceDetailPage({
   const [service, setService] = useState<ServiceRecord | null>(null);
   const [loading, setLoading] = useState(true);
   const [pdfPreview, setPdfPreview] = useState<GeneratedPdf | null>(null);
+  const [pdfError, setPdfError] = useState<string | null>(null);
   const [generatingPdf, setGeneratingPdf] = useState(false);
   const [confirmReopen, setConfirmReopen] = useState(false);
   const [confirmDelete, setConfirmDelete] = useState(false);
@@ -82,13 +83,20 @@ export function ServiceDetailPage({
   }, [serviceId]);
 
   const handleGeneratePdf = async () => {
-    if (!service) return;
+    if (!service || generatingPdf) return;
     setGeneratingPdf(true);
+    setPdfError(null);
     try {
       const latestPhotos = await listPhotosByService(service.id);
       const includedContent = selectIncludedReportContent(service, latestPhotos);
       const generated = await generateDocumentReport(includedContent.service, includedContent.photos);
       setPdfPreview(generated);
+    } catch (error) {
+      setPdfError(
+        error instanceof Error
+          ? `No se pudo generar el PDF: ${error.message}`
+          : 'No se pudo generar el PDF. Vuelve a intentar.'
+      );
     } finally {
       setGeneratingPdf(false);
     }
@@ -155,7 +163,7 @@ export function ServiceDetailPage({
         <button
           type="button"
           onClick={onBack}
-          className="min-h-12 px-6 rounded bg-[#262626] text-white font-semibold text-sm "
+          className="min-h-12 rounded-xl bg-[#FF8C00] px-6 text-sm font-semibold text-[#262626] active:bg-[#E07B00]"
         >
           Volver
         </button>
@@ -168,7 +176,7 @@ export function ServiceDetailPage({
   return (
     <div className="min-h-screen bg-[#F4F4F4] pb-24">
       <header
-        className="sticky top-0 z-20 bg-[#262626] text-white px-3 py-3 border-b border-[#FF8C00]/60 flex items-center justify-between gap-2"
+        className="sticky top-0 z-20 flex items-center justify-between gap-2 border-b border-[#DADADA] bg-[#F4F4F4] px-3 py-3 text-[#262626]"
         style={{ paddingTop: 'calc(0.75rem + var(--rp-safe-top))' }}
       >
         <div className="flex items-center gap-2 min-w-0">
@@ -176,7 +184,7 @@ export function ServiceDetailPage({
             type="button"
             aria-label="Volver"
             onClick={onBack}
-            className="min-h-10 min-w-10 rounded flex items-center justify-center active:bg-neutral-700"
+            className="flex min-h-10 min-w-10 items-center justify-center rounded-xl active:bg-[#E8E8E8]"
           >
             <ArrowLeft className="w-5 h-5" />
           </button>
@@ -190,7 +198,7 @@ export function ServiceDetailPage({
                 Finalizado
               </span>
             </div>
-            <p className="text-xs text-neutral-300 truncate">
+            <p className="truncate text-xs text-neutral-500">
               {service.clientName || 'Sin cliente'} · {formatDisplayDate(service.date)}
             </p>
           </div>
@@ -199,7 +207,7 @@ export function ServiceDetailPage({
           type="button"
           aria-label="Eliminar servicio"
           onClick={() => setConfirmDelete(true)}
-          className="min-h-10 min-w-10 rounded flex items-center justify-center text-neutral-300 active:text-red-300"
+          className="flex min-h-10 min-w-10 items-center justify-center rounded-xl text-neutral-500 active:bg-red-50 active:text-red-600"
         >
           <Trash2 className="w-5 h-5" />
         </button>
@@ -221,12 +229,20 @@ export function ServiceDetailPage({
                 ? 'Generar / compartir presupuesto'
                 : 'Generar / compartir PDF'}
           </button>
+          {pdfError && (
+            <p
+              role="alert"
+              className="rounded-xl border border-red-300 bg-red-50 px-3 py-2 text-xs text-red-800"
+            >
+              {pdfError}
+            </p>
+          )}
 
           <div className="grid grid-cols-2 gap-2.5">
             <button
               type="button"
               onClick={() => void handleDuplicate()}
-              className="min-h-11 rounded-xl bg-white border border-neutral-400 text-[#262626] font-semibold text-xs flex items-center justify-center gap-1.5 active:bg-neutral-100"
+              className="flex min-h-11 items-center justify-center gap-1.5 rounded-xl border border-[#D4D4D4] bg-[#F4F4F4] text-xs font-semibold text-[#262626] active:bg-[#E8E8E8]"
             >
               <Copy className="w-4 h-4" />
               Duplicar servicio
@@ -234,17 +250,17 @@ export function ServiceDetailPage({
             <button
               type="button"
               onClick={() => setConfirmReopen(true)}
-              className="min-h-11 rounded-xl bg-[#262626] text-white font-semibold text-xs flex items-center justify-center gap-1.5 active:bg-neutral-700"
+              className="flex min-h-11 items-center justify-center gap-1.5 rounded-xl border border-[#D4D4D4] bg-[#F4F4F4] text-xs font-semibold text-[#262626] active:bg-[#E8E8E8]"
             >
-              <FileEdit className="w-4 h-4 text-[#FF8C00]" />
+              <FileEdit className="w-4 h-4 text-[#B25E00]" />
               Reabrir borrador
             </button>
           </div>
         </div>
 
         {/* Datos generales */}
-        <section className="bg-white border border-neutral-200/80 rounded-2xl shadow-[0_1px_2px_rgba(0,0,0,0.03)] p-3.5 space-y-1.5 text-sm">
-          <h2 className="font-display font-semibold text-lg text-[#262626] border-b border-neutral-200 pb-1.5 mb-2">
+        <section className="bg-[#F4F4F4] border border-[#DADADA] rounded-2xl p-3.5 space-y-1.5 text-sm">
+          <h2 className="font-display font-semibold text-lg text-[#262626] border-b border-[#DADADA] pb-1.5 mb-2">
             Datos de la intervención
           </h2>
           <p>
@@ -274,7 +290,7 @@ export function ServiceDetailPage({
           const history = service.estimateStatusHistory ?? [];
           return (
             <>
-              <section className="bg-white border border-neutral-200/80 rounded-2xl shadow-[0_1px_2px_rgba(0,0,0,0.03)] p-3.5 space-y-3">
+              <section className="bg-[#F4F4F4] border border-[#DADADA] rounded-2xl p-3.5 space-y-3">
                 <div className="flex items-start justify-between gap-2">
                   <h2 className="font-display font-semibold text-lg text-[#262626]">Estado del presupuesto</h2>
                   <span className="rounded bg-[#FF8C00] px-2 py-0.5 text-[10px] font-semibold text-[#262626]">
@@ -290,8 +306,8 @@ export function ServiceDetailPage({
                       onClick={() => void handleEstimateStatusChange(option.value)}
                       className={`min-h-10 rounded border px-2 text-[11px] font-semibold ${
                         status === option.value
-                          ? 'border-[#262626] bg-[#262626] text-[#FF8C00]'
-                          : 'border-neutral-200 bg-[#F4F4F4] text-[#262626] active:bg-neutral-200'
+                          ? 'border-[#FF8C00]/60 bg-[#FFF1DF] text-[#8A4B00] ring-1 ring-[#FF8C00]/50'
+                          : 'border-[#DADADA] bg-[#F4F4F4] text-[#262626] active:bg-[#E8E8E8]'
                       } disabled:opacity-60`}
                     >
                       {option.label}
@@ -307,7 +323,7 @@ export function ServiceDetailPage({
                   <button
                     type="button"
                     onClick={() => setConfirmConvert(true)}
-                    className="flex min-h-11 w-full items-center justify-center gap-2 rounded-xl border border-[#262626] bg-[#262626] px-3 text-xs font-semibold text-[#FF8C00] active:bg-neutral-700"
+                    className="flex min-h-11 w-full items-center justify-center gap-2 rounded-xl bg-[#FF8C00] px-3 text-xs font-semibold text-[#262626] active:bg-[#E07B00]"
                   >
                     <CheckCircle2 className="w-4 h-4" />
                     Crear servicio de mantenimiento desde este presupuesto
@@ -315,8 +331,8 @@ export function ServiceDetailPage({
                 )}
               </section>
 
-              <section className="bg-white border border-neutral-200/80 rounded-2xl shadow-[0_1px_2px_rgba(0,0,0,0.03)] p-3.5 space-y-3 text-sm">
-                <h2 className="font-display font-semibold text-lg text-[#262626] border-b border-neutral-200 pb-1.5">
+              <section className="bg-[#F4F4F4] border border-[#DADADA] rounded-2xl p-3.5 space-y-3 text-sm">
+                <h2 className="font-display font-semibold text-lg text-[#262626] border-b border-[#DADADA] pb-1.5">
                   Detalle del presupuesto
                 </h2>
                 {estimate.workDescription?.trim() && (
@@ -325,7 +341,7 @@ export function ServiceDetailPage({
                 {items.length === 0 && laborItems.length === 0 ? (
                   <p className="text-neutral-500 italic">Sin conceptos incluidos.</p>
                 ) : (
-                  <div className="divide-y divide-neutral-200">
+                  <div className="divide-y divide-[#DADADA]">
                     {items.map((item) => {
                       const line = calculation.lineSubtotals.find((entry) => entry.itemId === item.id);
                       return (
@@ -358,7 +374,7 @@ export function ServiceDetailPage({
                     })}
                   </div>
                 )}
-                <dl className="space-y-1.5 border-t border-neutral-200 pt-2 text-sm tabular-nums">
+                <dl className="space-y-1.5 border-t border-[#DADADA] pt-2 text-sm tabular-nums">
                   <div className="flex justify-between gap-3"><dt className="text-neutral-600">Subtotal</dt><dd>{formatArsMinor(calculation.subtotalMinor)}</dd></div>
                   <div className="flex justify-between gap-3"><dt className="text-neutral-600">Descuento</dt><dd>− {formatArsMinor(calculation.discountMinor)}</dd></div>
                   {calculation.taxMinor > 0 && (
@@ -367,7 +383,7 @@ export function ServiceDetailPage({
                       <dd>{formatArsMinor(calculation.taxMinor)}</dd>
                     </div>
                   )}
-                  <div className="flex justify-between gap-3 border-t border-neutral-200 pt-2 text-base font-semibold">
+                  <div className="flex justify-between gap-3 border-t border-[#DADADA] pt-2 text-base font-semibold">
                     <dt>Total</dt><dd>{formatArsMinor(calculation.totalMinor)}</dd>
                   </div>
                   {calculation.advanceMinor > 0 && (
@@ -391,7 +407,7 @@ export function ServiceDetailPage({
           );
         })()}
 
-        <section className="bg-white border border-neutral-200/80 rounded-2xl shadow-[0_1px_2px_rgba(0,0,0,0.03)] p-3.5 space-y-2">
+        <section className="bg-[#F4F4F4] border border-[#DADADA] rounded-2xl p-3.5 space-y-2">
           <h2 className="font-display font-semibold text-lg text-[#262626]">Próximo mantenimiento</h2>
           <div className="flex items-center gap-2">
             <input
@@ -399,13 +415,13 @@ export function ServiceDetailPage({
               aria-label="Fecha del próximo mantenimiento"
               value={service.nextMaintenanceDate ?? ''}
               onChange={(event) => void handleNextMaintenanceChange(event.target.value)}
-              className="flex-1 min-h-11 rounded-xl border border-neutral-200 bg-neutral-50 px-3 text-sm tabular-nums focus:border-[#FF8C00] focus:bg-white focus:outline-none"
+              className="flex-1 min-h-11 rounded-xl border border-[#DADADA] bg-[#EEEEEE] px-3 text-sm tabular-nums focus:border-[#FF8C00] focus:bg-[#F4F4F4] focus:outline-none"
             />
             {service.nextMaintenanceDate && (
               <button
                 type="button"
                 onClick={() => void handleNextMaintenanceChange('')}
-                className="min-h-11 rounded-xl border border-neutral-200 px-3 text-xs font-semibold text-neutral-600 active:bg-neutral-100"
+                className="min-h-11 rounded-xl border border-[#DADADA] px-3 text-xs font-semibold text-neutral-600 active:bg-neutral-100"
               >
                 Quitar
               </button>
@@ -414,9 +430,9 @@ export function ServiceDetailPage({
         </section>
 
         {service.clientSignature?.dataUrl && (
-          <section className="bg-white border border-neutral-200/80 rounded-2xl shadow-[0_1px_2px_rgba(0,0,0,0.03)] p-3.5 space-y-2">
+          <section className="bg-[#F4F4F4] border border-[#DADADA] rounded-2xl p-3.5 space-y-2">
             <h2 className="font-display font-semibold text-lg text-[#262626]">Conformidad del cliente</h2>
-            <img src={service.clientSignature.dataUrl} alt="Firma del cliente" className="h-28 w-full max-w-xs rounded-xl border border-neutral-200 bg-white object-contain" />
+            <img src={service.clientSignature.dataUrl} alt="Firma del cliente" className="h-28 w-full max-w-xs rounded-xl border border-[#DADADA] bg-[#F4F4F4] object-contain" />
             <p className="text-xs text-neutral-600">
               {service.clientSignature.signerName || 'Cliente'} · {formatDisplayDate(service.clientSignature.signedAt.slice(0, 10))}
             </p>
@@ -432,11 +448,11 @@ export function ServiceDetailPage({
         </section>
 
         {/* Checklist resumen */}
-        <section className="bg-white border border-neutral-200/80 rounded-2xl shadow-[0_1px_2px_rgba(0,0,0,0.03)] overflow-hidden">
-          <div className="bg-[#262626] text-white px-3.5 py-2.5">
-            <h2 className="font-display font-semibold text-lg ">Checklist técnico</h2>
+        <section className="bg-[#F4F4F4] border border-[#DADADA] rounded-2xl overflow-hidden">
+          <div className="border-b border-[#DADADA] bg-[#EEEEEE] px-3.5 py-2.5 text-[#262626]">
+            <h2 className="font-display text-lg font-semibold">Checklist técnico</h2>
           </div>
-          <div className="divide-y divide-neutral-200">
+          <div className="divide-y divide-[#DADADA]">
             {service.checklist.map((cat) => {
               const categoryStats = computeCategoryStats(cat);
               return (
@@ -477,7 +493,7 @@ export function ServiceDetailPage({
                 {service.sectors.map((s) => (
                   <div
                     key={s.id}
-                    className="rounded-xl border border-neutral-200 bg-[#FAFAFA] p-2.5 text-xs space-y-1"
+                    className="rounded-xl border border-[#DADADA] bg-[#EEEEEE] p-2.5 text-xs space-y-1"
                   >
                     <p className="font-semibold text-sm text-[#262626]">{s.nameOrNumber}</p>
                     <p className="text-neutral-600 tabular-nums">
@@ -500,8 +516,8 @@ export function ServiceDetailPage({
         </section>
 
         {/* Diagnóstico */}
-        <section className="bg-white border border-neutral-200/80 rounded-2xl shadow-[0_1px_2px_rgba(0,0,0,0.03)] p-3.5 space-y-3 text-sm">
-          <h2 className="font-display font-semibold text-lg text-[#262626] border-b border-neutral-200 pb-1.5">
+        <section className="bg-[#F4F4F4] border border-[#DADADA] rounded-2xl p-3.5 space-y-3 text-sm">
+          <h2 className="font-display font-semibold text-lg text-[#262626] border-b border-[#DADADA] pb-1.5">
             Diagnóstico y observaciones
           </h2>
           {(
@@ -523,14 +539,14 @@ export function ServiceDetailPage({
         </section>
 
         {/* Materiales */}
-        <section className="bg-white border border-neutral-200/80 rounded-2xl shadow-[0_1px_2px_rgba(0,0,0,0.03)] p-3.5 space-y-2 text-sm">
-          <h2 className="font-display font-semibold text-lg text-[#262626] border-b border-neutral-200 pb-1.5">
+        <section className="bg-[#F4F4F4] border border-[#DADADA] rounded-2xl p-3.5 space-y-2 text-sm">
+          <h2 className="font-display font-semibold text-lg text-[#262626] border-b border-[#DADADA] pb-1.5">
             Materiales utilizados ({service.materials.length})
           </h2>
           {service.materials.length === 0 ? (
             <p className="text-neutral-500 italic">No se registraron materiales.</p>
           ) : (
-            <div className="divide-y divide-neutral-200">
+            <div className="divide-y divide-[#DADADA]">
               {service.materials.map((m) => (
                 <div key={m.id} className="py-2 flex items-start justify-between gap-3">
                   <div>

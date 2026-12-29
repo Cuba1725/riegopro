@@ -1,0 +1,19 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Cada técnico solo puede acceder a su propia carpeta de datos.
+    match /users/{userId} {
+      allow read, write: if request.auth != null && request.auth.uid == userId;
+
+      match /{collectionName}/{documentId} {
+        allow read, write: if request.auth != null && request.auth.uid == userId;
+      }
+    }
+
+    // El resto de la base permanece cerrado por defecto.
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}

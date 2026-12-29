@@ -1,22 +1,81 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { ArrowLeft, Download, Plus, Save, Trash2, Upload, UserRound } from 'lucide-react';
+import {
+  AlertCircle,
+  ArrowLeft,
+  CheckCircle2,
+  Cloud,
+  CloudOff,
+  Download,
+  Loader2,
+  LogIn,
+  LogOut,
+  Plus,
+  RefreshCw,
+  Save,
+  Trash2,
+  Upload,
+  UserRound,
+} from 'lucide-react';
 import { BrandLogo } from '../components/BrandLogo';
 import {
   createEmptyTechnicianProfile,
   getTechnicianProfile,
   saveTechnicianProfile,
 } from '../db/technicianProfileRepo';
+import type { CloudAccountController, CloudSyncStatus } from '../hooks/useCloudAccount';
 import { exportBackup, importBackupFile } from '../services/backup';
+import { PROFILE_UPDATED_EVENT } from '../services/syncEvents';
 import type { TechnicianProfile } from '../types/domain';
 
 interface TechnicianProfilePageProps {
   onBack: () => void;
+  cloudAccount?: CloudAccountController;
 }
 
 const inputClassName =
-  'w-full min-h-11 rounded-xl border border-neutral-200 bg-neutral-50 px-3 text-sm text-[#262626] placeholder:text-neutral-400 focus:border-[#FF8C00] focus:bg-white focus:outline-none disabled:opacity-60';
+  'w-full min-h-11 rounded-xl border border-[#D4D4D4] bg-[#F4F4F4] px-3 text-sm text-[#262626] placeholder:text-neutral-400 focus:border-[#FF8C00] focus:outline-none focus:ring-2 focus:ring-[#FF8C00]/15 disabled:opacity-60';
 
-export function TechnicianProfilePage({ onBack }: TechnicianProfilePageProps) {
+const cardClassName = 'rounded-2xl border border-[#DADADA] bg-[#F4F4F4] p-4';
+
+function syncStatusLabel(status: CloudSyncStatus, lastSyncedAt: string | null): string {
+  switch (status) {
+    case 'connecting':
+      return 'Conectando con Google…';
+    case 'syncing':
+      return 'Sincronizando…';
+    case 'synced':
+      return lastSyncedAt
+        ? `Sincronizado · ${new Date(lastSyncedAt).toLocaleTimeString('es-AR', {
+            hour: '2-digit',
+            minute: '2-digit',
+          })}`
+        : 'Sincronizado';
+    case 'offline':
+      return 'Sin conexión · se sincronizará al reconectar';
+    case 'error':
+      return 'No se pudo completar la sincronización';
+    default:
+      return 'Sesión iniciada';
+  }
+}
+
+function SyncStatusIcon({ status }: { status: CloudSyncStatus }) {
+  if (status === 'connecting' || status === 'syncing') {
+    return <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />;
+  }
+  if (status === 'synced') {
+    return <CheckCircle2 className="h-4 w-4 text-emerald-600" aria-hidden="true" />;
+  }
+  if (status === 'offline') {
+    return <CloudOff className="h-4 w-4 text-neutral-500" aria-hidden="true" />;
+  }
+  if (status === 'error') {
+    return <AlertCircle className="h-4 w-4 text-red-600" aria-hidden="true" />;
+  }
+  return <Cloud className="h-4 w-4 text-neutral-500" aria-hidden="true" />;
+}
+
+export function TechnicianProfilePage({ onBack, cloudAccount }: TechnicianProfilePageProps) {
   const [profile, setProfile] = useState<TechnicianProfile>(createEmptyTechnicianProfile);
   const [savedProfile, setSavedProfile] = useState<TechnicianProfile>(createEmptyTechnicianProfile);
   const [loading, setLoading] = useState(true);
@@ -47,6 +106,20 @@ export function TechnicianProfilePage({ onBack }: TechnicianProfilePageProps) {
   useEffect(() => {
     void loadProfile();
   }, [loadProfile]);
+
+  useEffect(() => {
+    const handleProfileUpdated = () => {
+      if (hasUnsavedChanges) return;
+      void getTechnicianProfile()
+        .then((loaded) => {
+          setProfile(loaded);
+          setSavedProfile(loaded);
+        })
+        .catch(() => undefined);
+    };
+    window.addEventListener(PROFILE_UPDATED_EVENT, handleProfileUpdated);
+    return () => window.removeEventListener(PROFILE_UPDATED_EVENT, handleProfileUpdated);
+  }, [hasUnsavedChanges]);
 
   useEffect(() => {
     if (!hasUnsavedChanges) return;
@@ -170,10 +243,13 @@ export function TechnicianProfilePage({ onBack }: TechnicianProfilePageProps) {
     </label>
   );
 
+  const user = cloudAccount?.user ?? null;
+  const syncBusy = cloudAccount?.status === 'connecting' || cloudAccount?.status === 'syncing';
+
   return (
     <div className="min-h-screen bg-[#F4F4F4] pb-8">
       <header
-        className="bg-[#262626] text-white px-4 py-3 border-b border-[#FF8C00]/60"
+        className="border-b border-[#DADADA] bg-[#F4F4F4] px-4 py-3"
         style={{ paddingTop: 'calc(0.75rem + var(--rp-safe-top))' }}
       >
         <div className="mx-auto flex max-w-2xl items-center gap-3">
@@ -181,26 +257,30 @@ export function TechnicianProfilePage({ onBack }: TechnicianProfilePageProps) {
             type="button"
             onClick={requestBack}
             aria-label="Volver"
-            className="flex min-h-11 min-w-11 items-center justify-center rounded border border-neutral-600 text-neutral-200 active:bg-neutral-700"
+            className="flex min-h-11 min-w-11 items-center justify-center rounded-xl border border-[#D4D4D4] bg-[#F4F4F4] text-[#262626] active:bg-[#E8E8E8]"
           >
             <ArrowLeft className="h-5 w-5" />
           </button>
           <div className="min-w-0 flex-1">
-            <BrandLogo compact />
-            <p className="mt-1 text-[10px] font-semibold text-neutral-300">Perfil profesional</p>
+            <BrandLogo compact onDark={false} />
+            <p className="mt-1 text-[10px] font-semibold uppercase tracking-wide text-neutral-500">
+              Perfil profesional
+            </p>
           </div>
         </div>
       </header>
 
       <main className="mx-auto max-w-2xl space-y-4 px-4 py-4">
-        <section className="rounded-2xl border border-neutral-200/80 bg-white shadow-[0_1px_2px_rgba(0,0,0,0.03)] p-4">
+        <section className={cardClassName}>
           <div className="flex items-start gap-3">
-            <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded bg-[#262626] text-[#FF8C00]">
+            <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[#FFF1DF] text-[#B25E00]">
               <UserRound className="h-5 w-5" />
             </div>
             <div>
               <h1 className="font-display text-xl font-semibold text-[#262626]">Datos del técnico</h1>
-              <p className="mt-1 text-sm leading-relaxed text-neutral-600">Se guardan en este dispositivo y estarán disponibles sin conexión.</p>
+              <p className="mt-1 text-sm leading-relaxed text-neutral-600">
+                Se guardan en este dispositivo y estarán disponibles sin conexión.
+              </p>
             </div>
           </div>
         </section>
@@ -208,17 +288,114 @@ export function TechnicianProfilePage({ onBack }: TechnicianProfilePageProps) {
         {loadError && (
           <div role="alert" className="space-y-3 rounded-xl border border-red-300 bg-red-50 p-3 text-sm text-red-800">
             <p>{loadError}</p>
-            <button type="button" onClick={() => void loadProfile()} className="min-h-10 rounded border border-red-400 px-3 font-semibold active:bg-red-100">
+            <button type="button" onClick={() => void loadProfile()} className="min-h-10 rounded-lg border border-red-400 px-3 font-semibold active:bg-red-100">
               Volver a cargar
             </button>
           </div>
         )}
 
         {loading ? (
-          <div role="status" className="rounded-2xl border border-neutral-200/80 bg-white shadow-[0_1px_2px_rgba(0,0,0,0.03)] p-5 text-center text-sm text-neutral-600">Cargando perfil…</div>
+          <div role="status" className="rounded-2xl border border-[#DADADA] bg-[#F4F4F4] p-5 text-center text-sm text-neutral-600">
+            Cargando perfil…
+          </div>
         ) : (
           <>
-            <section className="space-y-3 rounded-2xl border border-neutral-200/80 bg-white shadow-[0_1px_2px_rgba(0,0,0,0.03)] p-4">
+            {cloudAccount && (
+              <section className={cardClassName} aria-labelledby="cloud-account-title">
+                <div className="flex items-start gap-3">
+                  <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[#EAEAEA] text-[#262626]">
+                    <Cloud className="h-5 w-5" />
+                  </div>
+                  <div>
+                    <h2 id="cloud-account-title" className="font-display text-lg font-semibold text-[#262626]">
+                      Cuenta y sincronización
+                    </h2>
+                    <p className="mt-1 text-xs leading-relaxed text-neutral-600">
+                      Sincroniza clientes, predios, servicios y tu perfil entre dispositivos con tu cuenta de Google.
+                      Las fotos permanecen en este dispositivo y en tus respaldos JSON.
+                    </p>
+                  </div>
+                </div>
+
+                {user ? (
+                  <div className="mt-4 space-y-3">
+                    <div className="flex items-center gap-3">
+                      {user.photoURL ? (
+                        <img
+                          src={user.photoURL}
+                          alt=""
+                          referrerPolicy="no-referrer"
+                          className="h-10 w-10 rounded-full border border-[#DADADA] object-cover"
+                        />
+                      ) : (
+                        <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-[#FFF1DF] text-sm font-semibold text-[#8A4B00]">
+                          {(user.displayName || user.email || 'T').charAt(0).toUpperCase()}
+                        </div>
+                      )}
+                      <div className="min-w-0 flex-1">
+                        <p className="truncate text-sm font-semibold text-[#262626]">
+                          {user.displayName || 'Cuenta de Google'}
+                        </p>
+                        {user.email && <p className="truncate text-xs text-neutral-500">{user.email}</p>}
+                      </div>
+                    </div>
+
+                    <div className="flex items-center gap-2 rounded-xl border border-[#DADADA] bg-[#F4F4F4] px-3 py-2 text-xs font-medium text-neutral-600">
+                      <SyncStatusIcon status={cloudAccount.status} />
+                      <span>{syncStatusLabel(cloudAccount.status, cloudAccount.lastSyncedAt)}</span>
+                    </div>
+
+                    {cloudAccount.error && (
+                      <p role="alert" className="rounded-lg border border-red-300 bg-red-50 px-3 py-2 text-xs text-red-800">
+                        {cloudAccount.error}
+                      </p>
+                    )}
+
+                    <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
+                      <button
+                        type="button"
+                        onClick={() => void cloudAccount.syncNow()}
+                        disabled={syncBusy}
+                        className="flex min-h-11 items-center justify-center gap-2 rounded-xl border border-[#D4D4D4] bg-[#F4F4F4] px-3 text-xs font-semibold text-[#262626] active:bg-[#E8E8E8] disabled:opacity-60"
+                      >
+                        <RefreshCw className={`h-4 w-4 ${syncBusy ? 'animate-spin' : ''}`} />
+                        {syncBusy ? 'Sincronizando…' : 'Sincronizar ahora'}
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => void cloudAccount.signOut()}
+                        className="flex min-h-11 items-center justify-center gap-2 rounded-xl border border-[#D4D4D4] bg-[#F4F4F4] px-3 text-xs font-semibold text-neutral-700 active:bg-[#E8E8E8]"
+                      >
+                        <LogOut className="h-4 w-4" />
+                        Cerrar sesión
+                      </button>
+                    </div>
+                  </div>
+                ) : (
+                  <div className="mt-4 space-y-3">
+                    <button
+                      type="button"
+                      onClick={() => void cloudAccount.signIn()}
+                      disabled={cloudAccount.authBusy}
+                      className="flex min-h-12 w-full items-center justify-center gap-2 rounded-xl bg-[#FF8C00] px-4 text-sm font-semibold text-[#262626] active:bg-[#E07B00] disabled:opacity-60"
+                    >
+                      <LogIn className="h-4 w-4" />
+                      {cloudAccount.authBusy ? 'Conectando con Google…' : 'Iniciar sesión con Google'}
+                    </button>
+                    {cloudAccount.error && (
+                      <p role="alert" className="rounded-lg border border-red-300 bg-red-50 px-3 py-2 text-xs text-red-800">
+                        {cloudAccount.error}
+                      </p>
+                    )}
+                    <p className="text-[11px] leading-relaxed text-neutral-500">
+                      Funciona sin conexión: los cambios se guardan primero en el dispositivo y se sincronizan cuando vuelva internet.
+                    </p>
+                  </div>
+                )}
+              </section>
+            )}
+
+            <section className={`space-y-3 ${cardClassName}`}>
               <h2 className="font-display text-lg font-semibold text-[#262626]">Información principal</h2>
               <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
                 {field('Nombre', profile.firstName, (value) => updateField('firstName', value), { autoComplete: 'given-name' })}
@@ -229,7 +406,7 @@ export function TechnicianProfilePage({ onBack }: TechnicianProfilePageProps) {
               </div>
             </section>
 
-            <section className="space-y-3 rounded-2xl border border-neutral-200/80 bg-white shadow-[0_1px_2px_rgba(0,0,0,0.03)] p-4">
+            <section className={`space-y-3 ${cardClassName}`}>
               <h2 className="font-display text-lg font-semibold text-[#262626]">Contacto</h2>
               <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
                 {field('Teléfono', profile.phone, (value) => updateField('phone', value), { type: 'tel', autoComplete: 'tel' })}
@@ -237,7 +414,7 @@ export function TechnicianProfilePage({ onBack }: TechnicianProfilePageProps) {
               </div>
             </section>
 
-            <section className="space-y-3 rounded-2xl border border-neutral-200/80 bg-white shadow-[0_1px_2px_rgba(0,0,0,0.03)] p-4">
+            <section className={`space-y-3 ${cardClassName}`}>
               <h2 className="font-display text-lg font-semibold text-[#262626]">Presencia digital</h2>
               <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
                 {field('Instagram', profile.instagram, (value) => updateField('instagram', value), { placeholder: '@usuario o URL' })}
@@ -247,14 +424,14 @@ export function TechnicianProfilePage({ onBack }: TechnicianProfilePageProps) {
                 </div>
               </div>
 
-              <div className="space-y-2 border-t border-neutral-200 pt-3">
+              <div className="space-y-2 border-t border-[#DADADA] pt-3">
                 <div className="flex items-center justify-between gap-3">
                   <h3 className="text-xs font-semibold text-neutral-600">Otras redes sociales</h3>
                   <button
                     type="button"
                     onClick={addNetwork}
                     disabled={saving || Boolean(loadError)}
-                    className="inline-flex min-h-10 items-center gap-1.5 rounded border border-[#262626] px-3 text-xs font-semibold text-[#262626] active:bg-neutral-100 disabled:opacity-50"
+                    className="inline-flex min-h-10 items-center gap-1.5 rounded-xl border border-[#D4D4D4] bg-[#F4F4F4] px-3 text-xs font-semibold text-[#262626] active:bg-[#E8E8E8] disabled:opacity-50"
                   >
                     <Plus className="h-4 w-4" /> Agregar
                   </button>
@@ -264,7 +441,7 @@ export function TechnicianProfilePage({ onBack }: TechnicianProfilePageProps) {
                 ) : (
                   <div className="space-y-2.5">
                     {profile.otherSocialNetworks.map((network, index) => (
-                      <div key={index} className="grid grid-cols-[minmax(0,0.8fr)_minmax(0,1fr)_2.75rem] items-end gap-2 rounded-xl border border-neutral-200 bg-neutral-50 p-2">
+                      <div key={index} className="grid grid-cols-[minmax(0,0.8fr)_minmax(0,1fr)_2.75rem] items-end gap-2 rounded-xl border border-[#DADADA] bg-[#F4F4F4] p-2">
                         <label className="min-w-0">
                           <span className="mb-1 block text-[10px] font-semibold text-neutral-600">Red</span>
                           <input
@@ -292,7 +469,7 @@ export function TechnicianProfilePage({ onBack }: TechnicianProfilePageProps) {
                           onClick={() => removeNetwork(index)}
                           disabled={saving || Boolean(loadError)}
                           aria-label={`Eliminar red social ${index + 1}`}
-                          className="flex min-h-11 items-center justify-center rounded-xl border border-neutral-200 bg-white text-neutral-600 active:bg-red-50 active:text-red-700 disabled:opacity-50"
+                          className="flex min-h-11 items-center justify-center rounded-xl border border-[#D4D4D4] bg-[#F4F4F4] text-neutral-600 active:bg-red-50 active:text-red-700 disabled:opacity-50"
                         >
                           <Trash2 className="h-4 w-4" />
                         </button>
@@ -303,7 +480,7 @@ export function TechnicianProfilePage({ onBack }: TechnicianProfilePageProps) {
               </div>
             </section>
 
-            <section className="space-y-3 rounded-2xl border border-neutral-200/80 bg-white shadow-[0_1px_2px_rgba(0,0,0,0.03)] p-4">
+            <section className={`space-y-3 ${cardClassName}`}>
               <div>
                 <h2 className="font-display text-lg font-semibold text-[#262626]">Datos y respaldo</h2>
                 <p className="mt-1 text-xs leading-relaxed text-neutral-600">
@@ -315,18 +492,18 @@ export function TechnicianProfilePage({ onBack }: TechnicianProfilePageProps) {
                   type="button"
                   disabled={backupBusy}
                   onClick={() => void handleExportBackup()}
-                  className="flex min-h-12 items-center justify-center gap-2 rounded-2xl border border-neutral-200 bg-[#F4F4F4] px-3 text-xs font-semibold text-[#262626] active:bg-neutral-200 disabled:opacity-50"
+                  className="flex min-h-12 items-center justify-center gap-2 rounded-xl border border-[#D4D4D4] bg-[#F4F4F4] px-3 text-xs font-semibold text-[#262626] active:bg-[#E8E8E8] disabled:opacity-50"
                 >
-                  <Download className="h-4 w-4 text-[#FF8C00]" />
+                  <Download className="h-4 w-4 text-[#B25E00]" />
                   {backupBusy ? 'Procesando…' : 'Exportar respaldo'}
                 </button>
                 <button
                   type="button"
                   disabled={backupBusy}
                   onClick={() => restoreInputRef.current?.click()}
-                  className="flex min-h-12 items-center justify-center gap-2 rounded-2xl border border-neutral-200 bg-[#F4F4F4] px-3 text-xs font-semibold text-[#262626] active:bg-neutral-200 disabled:opacity-50"
+                  className="flex min-h-12 items-center justify-center gap-2 rounded-xl border border-[#D4D4D4] bg-[#F4F4F4] px-3 text-xs font-semibold text-[#262626] active:bg-[#E8E8E8] disabled:opacity-50"
                 >
-                  <Upload className="h-4 w-4 text-[#FF8C00]" />
+                  <Upload className="h-4 w-4 text-[#B25E00]" />
                   Restaurar respaldo
                 </button>
               </div>
@@ -342,13 +519,13 @@ export function TechnicianProfilePage({ onBack }: TechnicianProfilePageProps) {
                   if (file) void handleRestoreFile(file);
                 }}
               />
-              {backupMessage && <p role="status" className="rounded border border-emerald-300 bg-emerald-50 px-3 py-2 text-sm text-emerald-800">{backupMessage}</p>}
-              {backupError && <p role="alert" className="rounded border border-red-300 bg-red-50 px-3 py-2 text-sm text-red-800">{backupError}</p>}
+              {backupMessage && <p role="status" className="rounded-lg border border-emerald-300 bg-emerald-50 px-3 py-2 text-sm text-emerald-800">{backupMessage}</p>}
+              {backupError && <p role="alert" className="rounded-lg border border-red-300 bg-red-50 px-3 py-2 text-sm text-red-800">{backupError}</p>}
             </section>
 
             <div className="space-y-2 pb-2">
-              {saveSucceeded && <p role="status" className="rounded border border-emerald-300 bg-emerald-50 px-3 py-2 text-sm font-medium text-emerald-800">Perfil guardado en este dispositivo.</p>}
-              {saveError && <p role="alert" className="rounded border border-red-300 bg-red-50 px-3 py-2 text-sm text-red-800">{saveError}</p>}
+              {saveSucceeded && <p role="status" className="rounded-lg border border-emerald-300 bg-emerald-50 px-3 py-2 text-sm font-medium text-emerald-800">Perfil guardado en este dispositivo.</p>}
+              {saveError && <p role="alert" className="rounded-lg border border-red-300 bg-red-50 px-3 py-2 text-sm text-red-800">{saveError}</p>}
               <button
                 type="button"
                 onClick={() => void handleSave()}

@@ -33,6 +33,8 @@ export function HistoryPage({ onOpenService }: HistoryPageProps) {
   const [pdfPreview, setPdfPreview] = useState<GeneratedPdf | null>(null);
   const [pdfTitle, setPdfTitle] = useState('');
   const [pdfShareText, setPdfShareText] = useState('');
+  const [pdfBusyId, setPdfBusyId] = useState<string | null>(null);
+  const [pdfError, setPdfError] = useState<string | null>(null);
 
   const services =
     useLiveQuery(async () => {
@@ -69,12 +71,25 @@ export function HistoryPage({ onOpenService }: HistoryPageProps) {
     : filtered;
 
   const handleQuickPdf = async (service: ServiceRecord) => {
-    const photos = await listPhotosByService(service.id);
-    const includedContent = selectIncludedReportContent(service, photos);
-    const pdf = await generateDocumentReport(includedContent.service, includedContent.photos);
-    setPdfTitle(documentTitleFor(service));
-    setPdfShareText(documentShareTextFor(service));
-    setPdfPreview(pdf);
+    if (pdfBusyId) return;
+    setPdfBusyId(service.id);
+    setPdfError(null);
+    try {
+      const photos = await listPhotosByService(service.id);
+      const includedContent = selectIncludedReportContent(service, photos);
+      const pdf = await generateDocumentReport(includedContent.service, includedContent.photos);
+      setPdfTitle(documentTitleFor(service));
+      setPdfShareText(documentShareTextFor(service));
+      setPdfPreview(pdf);
+    } catch (error) {
+      setPdfError(
+        error instanceof Error
+          ? `No se pudo generar el PDF: ${error.message}`
+          : 'No se pudo generar el PDF. Vuelve a intentar.'
+      );
+    } finally {
+      setPdfBusyId(null);
+    }
   };
 
   const handleConfirmDelete = async () => {
@@ -84,14 +99,14 @@ export function HistoryPage({ onOpenService }: HistoryPageProps) {
   };
 
   return (
-    <div className="min-h-screen pb-24">
+    <div className="min-h-screen bg-[#F4F4F4] pb-24">
       <header
-        className="sticky top-0 z-20 bg-[#262626] text-white px-4 pb-3 border-b border-[#FF8C00]/60 space-y-3"
+        className="sticky top-0 z-20 space-y-3 border-b border-[#DADADA] bg-[#F4F4F4] px-4 pb-3 text-[#262626]"
         style={{ paddingTop: 'calc(0.9rem + var(--rp-safe-top))' }}
       >
         <div>
           <h1 className="font-display font-semibold text-2xl ">Historial</h1>
-          <p className="text-xs text-neutral-300 tabular-nums">
+          <p className="text-xs tabular-nums text-neutral-500">
             {services.length} {services.length === 1 ? 'trabajo registrado' : 'trabajos registrados'}
           </p>
         </div>
@@ -103,7 +118,7 @@ export function HistoryPage({ onOpenService }: HistoryPageProps) {
             value={query}
             onChange={(e) => setQuery(e.target.value)}
             placeholder="Buscar cliente, código, dirección o tipo…"
-            className="w-full min-h-11 rounded bg-[#363636] text-white placeholder:text-neutral-400 pl-9 pr-3 text-sm border border-neutral-600 focus:border-[#FF8C00] focus:outline-none"
+            className="w-full min-h-11 rounded-xl border border-[#D4D4D4] bg-[#EEEEEE] pl-9 pr-3 text-sm text-[#262626] placeholder:text-neutral-500 focus:border-[#FF8C00] focus:bg-[#F4F4F4] focus:outline-none"
           />
         </div>
 
@@ -123,7 +138,7 @@ export function HistoryPage({ onOpenService }: HistoryPageProps) {
                 type="button"
                 onClick={() => setFilter(value)}
                 className={`min-h-10 rounded px-1 text-[11px] font-semibold ${
-                  active ? 'bg-[#FF8C00] text-[#262626]' : 'bg-[#363636] text-neutral-200'
+                  active ? 'bg-[#FF8C00] text-[#262626]' : 'bg-[#EAEAEA] text-[#262626] active:bg-[#E0E0E0]'
                 }`}
               >
                 {label}
@@ -134,8 +149,16 @@ export function HistoryPage({ onOpenService }: HistoryPageProps) {
       </header>
 
       <main className="px-4 py-4 max-w-2xl mx-auto space-y-2.5">
+        {pdfError && (
+          <p
+            role="alert"
+            className="rounded-xl border border-red-300 bg-red-50 px-3 py-2 text-xs text-red-800"
+          >
+            {pdfError}
+          </p>
+        )}
         {visibleServices.length === 0 ? (
-          <div className="bg-white border border-dashed border-neutral-200 rounded-xl p-6 text-center space-y-2">
+          <div className="bg-[#F4F4F4] border border-dashed border-[#DADADA] rounded-xl p-6 text-center space-y-2">
             <p className="font-display font-semibold text-lg text-[#262626]">
               Sin resultados
             </p>
@@ -155,12 +178,12 @@ export function HistoryPage({ onOpenService }: HistoryPageProps) {
             return (
               <article
                 key={service.id}
-                className="bg-white border border-neutral-200/80 rounded-2xl shadow-[0_1px_2px_rgba(0,0,0,0.03)] overflow-hidden"
+                className="bg-[#F4F4F4] border border-[#DADADA] rounded-2xl overflow-hidden"
               >
                 <button
                   type="button"
                   onClick={() => onOpenService(service)}
-                  className="w-full text-left p-3.5 flex items-center justify-between gap-3 active:bg-neutral-50"
+                  className="w-full text-left p-3.5 flex items-center justify-between gap-3 active:bg-[#EEEEEE]"
                 >
                   <div className="min-w-0 space-y-1">
                     <div className="flex items-center gap-2 flex-wrap">
@@ -170,8 +193,8 @@ export function HistoryPage({ onOpenService }: HistoryPageProps) {
                       <span
                         className={`px-2 py-0.5 rounded text-[10px] font-semibold ${
                           service.status === 'finalizado'
-                            ? 'bg-[#FF8C00] text-[#262626]'
-                            : 'bg-[#262626] text-white'
+                            ? 'bg-[#FFF1DF] text-[#8A4B00]'
+                            : 'bg-[#E8E8E8] text-[#262626]'
                         }`}
                       >
                         {service.status === 'finalizado' ? 'Finalizado' : 'Borrador'}
@@ -203,19 +226,24 @@ export function HistoryPage({ onOpenService }: HistoryPageProps) {
                 </button>
 
                 {!isBudget && (
-                  <div className="border-t border-neutral-200 px-3 py-2">
+                  <div className="border-t border-[#DADADA] px-3 py-2">
                     <ChecklistStatusSummary compact counts={summary} />
                   </div>
                 )}
 
-                <div className="border-t border-neutral-200 bg-[#FAFAFA] px-3 py-2 flex items-center justify-between gap-2">
+                <div className="border-t border-[#DADADA] bg-[#EEEEEE] px-3 py-2 flex items-center justify-between gap-2">
                   <button
                     type="button"
+                    disabled={pdfBusyId !== null}
                     onClick={() => void handleQuickPdf(service)}
-                    className="min-h-9 px-3 rounded bg-[#262626] text-[#FF8C00] text-xs font-semibold flex items-center gap-1.5"
+                    className="flex min-h-9 items-center gap-1.5 rounded-lg border border-[#FF8C00]/40 bg-[#FFF1DF] px-3 text-xs font-semibold text-[#8A4B00] disabled:opacity-60"
                   >
                     <FileText className="w-3.5 h-3.5" />
-                    {isBudget ? 'PDF presupuesto' : 'Generar PDF'}
+                    {pdfBusyId === service.id
+                      ? 'Generando…'
+                      : isBudget
+                        ? 'Descargar / compartir presupuesto'
+                        : 'Generar PDF'}
                   </button>
                   <button
                     type="button"

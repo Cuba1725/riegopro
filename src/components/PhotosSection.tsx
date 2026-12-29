@@ -122,7 +122,7 @@ export function PhotosSection({
   return (
     <div className="space-y-4">
       {!disabled && (
-        <div className="bg-white border border-neutral-200/80 rounded-2xl shadow-[0_1px_2px_rgba(0,0,0,0.03)] p-3.5 space-y-3">
+        <div className="bg-[#F4F4F4] border border-[#DADADA] rounded-2xl p-3.5 space-y-3">
           <div>
             <p className="text-xs font-semibold text-neutral-600 mb-2">
               Clasificación de la próxima foto
@@ -137,8 +137,8 @@ export function PhotosSection({
                     onClick={() => setSelectedStage(stage.value)}
                     className={`min-h-11 px-2 rounded border text-xs font-semibold leading-tight ${
                       active
-                        ? 'bg-[#262626] text-[#FF8C00] border-[#262626]'
-                        : 'bg-[#F4F4F4] text-[#262626] border-neutral-200'
+                        ? 'border-[#FF8C00]/60 bg-[#FFF1DF] text-[#8A4B00]'
+                        : 'bg-[#F4F4F4] text-[#262626] border-[#DADADA]'
                     }`}
                   >
                     {stage.value === 'antes'
@@ -166,7 +166,7 @@ export function PhotosSection({
               type="button"
               disabled={busy}
               onClick={() => void handleCapture('gallery')}
-              className="min-h-12 rounded-xl bg-[#262626] text-white font-semibold text-sm flex items-center justify-center gap-2 active:bg-neutral-700 disabled:opacity-60"
+              className="flex min-h-12 items-center justify-center gap-2 rounded-xl border border-[#D4D4D4] bg-[#F4F4F4] text-sm font-semibold text-[#262626] active:bg-[#E8E8E8] disabled:opacity-60"
             >
               <ImagePlus className="w-5 h-5" />
               Galería
@@ -201,7 +201,7 @@ export function PhotosSection({
       )}
 
       {photos.length === 0 ? (
-        <div className="bg-white border border-dashed border-neutral-200 rounded-xl p-6 text-center text-sm text-neutral-600">
+        <div className="bg-[#F4F4F4] border border-dashed border-[#DADADA] rounded-xl p-6 text-center text-sm text-neutral-600">
           No hay fotografías adjuntas en este servicio.
         </div>
       ) : (
@@ -222,13 +222,13 @@ export function PhotosSection({
                   return (
                     <div
                       key={photo.id}
-                      className="bg-white border border-neutral-200/80 rounded-2xl shadow-[0_1px_2px_rgba(0,0,0,0.03)] overflow-hidden"
+                      className="bg-[#F4F4F4] border border-[#DADADA] rounded-2xl overflow-hidden"
                     >
                       {url && (
                         <button
                           type="button"
                           onClick={() => setPreviewUrl(url)}
-                          className="w-full block bg-neutral-900"
+                          className="block w-full bg-[#262626]"
                         >
                           <img
                             src={url}
@@ -244,7 +244,7 @@ export function PhotosSection({
                           defaultValue={photo.caption ?? ''}
                           onBlur={(e) => void handleCaptionBlur(photo.id, e.target.value)}
                           placeholder="Descripción breve (opcional)"
-                          className="w-full min-h-10 rounded-xl border border-neutral-200 bg-neutral-50 px-2.5 text-sm text-[#262626] focus:border-[#FF8C00] focus:bg-white focus:outline-none"
+                          className="w-full min-h-10 rounded-xl border border-[#DADADA] bg-[#EEEEEE] px-2.5 text-sm text-[#262626] focus:border-[#FF8C00] focus:bg-[#F4F4F4] focus:outline-none"
                         />
                         {!disabled && (
                           <IncludeInDocumentToggle
@@ -268,7 +268,7 @@ export function PhotosSection({
                               onChange={(e) =>
                                 void handleStageChange(photo.id, e.target.value as PhotoStage)
                               }
-                              className="flex-1 min-h-9 rounded-xl border border-neutral-200 bg-white px-2 text-xs font-semibold text-[#262626]"
+                              className="flex-1 min-h-9 rounded-xl border border-[#DADADA] bg-[#F4F4F4] px-2 text-xs font-semibold text-[#262626]"
                             >
                               {PHOTO_STAGES.map((opt) => (
                                 <option key={opt.value} value={opt.value}>

@@ -52,9 +52,9 @@ export function ConfirmDialog({
         }
       }}
     >
-      <div className="bg-[#262626] text-white px-4 py-3 flex items-center justify-between border-b border-[#FF8C00]/70">
+      <div className="flex items-center justify-between border-b border-[#DADADA] bg-[#F4F4F4] px-4 py-3 text-[#262626]">
         <div className="flex items-center gap-2">
-          {destructive && <AlertTriangle className="w-5 h-5 text-[#FF8C00] shrink-0" />}
+          {destructive && <AlertTriangle className="h-5 w-5 shrink-0 text-red-600" />}
           <h3 className="font-display text-lg font-semibold">{title}</h3>
         </div>
         <button
@@ -62,7 +62,7 @@ export function ConfirmDialog({
           aria-label="Cerrar diálogo"
           onClick={onCancel}
           disabled={busy}
-          className="p-1 text-neutral-300 active:text-white disabled:opacity-50"
+          className="p-1 text-neutral-500 active:text-[#262626] disabled:opacity-50"
         >
           <X className="w-5 h-5" />
         </button>
@@ -76,7 +76,7 @@ export function ConfirmDialog({
           type="button"
           onClick={onCancel}
           disabled={busy}
-          className="flex-1 min-h-12 rounded-xl border border-neutral-200 bg-white text-[#262626] font-semibold text-sm active:bg-neutral-100"
+          className="flex-1 min-h-12 rounded-xl border border-[#D4D4D4] bg-[#F4F4F4] text-[#262626] font-semibold text-sm active:bg-[#E8E8E8]"
         >
           {cancelLabel}
         </button>

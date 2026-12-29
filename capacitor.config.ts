@@ -9,12 +9,16 @@ const config: CapacitorConfig = {
   },
   android: {
     allowMixedContent: false,
-    backgroundColor: '#262626',
+    backgroundColor: '#F4F4F4',
   },
   plugins: {
+    FirebaseAuthentication: {
+      skipNativeAuth: true,
+      providers: ['google.com'],
+    },
     StatusBar: {
-      style: 'DARK',
-      backgroundColor: '#262626',
+      style: 'LIGHT',
+      backgroundColor: '#F4F4F4',
       overlaysWebView: false,
     },
     SplashScreen: {

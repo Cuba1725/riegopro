@@ -4,6 +4,7 @@ import { db } from '../db/database';
 import { todayIsoDate } from '../constants/checklist';
 import { blobToDataUrl, dataUrlToBase64 } from './imageUtils';
 import { isNativePlatform } from './platform';
+import { notifyLocalDataChanged } from './syncEvents';
 import type {
   AppSetting,
   Client,
@@ -227,7 +228,7 @@ export async function restoreBackup(payload: BackupPayload): Promise<BackupSumma
 
   await db.transaction(
     'rw',
-    [db.clients, db.properties, db.services, db.photos, db.settings],
+    [db.clients, db.properties, db.services, db.photos, db.settings, db.syncOutbox],
     async () => {
       await db.clients.clear();
       await db.properties.clear();
@@ -239,8 +240,10 @@ export async function restoreBackup(payload: BackupPayload): Promise<BackupSumma
       if (payload.data.services.length > 0) await db.services.bulkAdd(payload.data.services);
       if (photoRows.length > 0) await db.photos.bulkAdd(photoRows);
       if (payload.data.settings.length > 0) await db.settings.bulkAdd(payload.data.settings);
+      await db.syncOutbox.clear();
     }
   );
+  notifyLocalDataChanged();
 
   return {
     clients: payload.data.clients.length,

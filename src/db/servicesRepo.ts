@@ -12,6 +12,8 @@ import {
   parseTechnicianProfileSetting,
   TECHNICIAN_PROFILE_SETTING_KEY,
 } from './technicianProfileRepo';
+import { notifyLocalDataChanged } from '../services/syncEvents';
+import { enqueueSyncDelete } from './syncQueue';
 
 async function generateServiceCode(dateIso: string): Promise<string> {
   const year = dateIso.slice(0, 4) || String(new Date().getFullYear());
@@ -67,6 +69,7 @@ export async function createServiceDraft(
   };
 
   await db.services.add(service);
+  notifyLocalDataChanged();
   return service;
 }
 
@@ -76,6 +79,7 @@ export async function saveService(service: ServiceRecord): Promise<ServiceRecord
     updatedAt: new Date().toISOString(),
   };
   await db.services.put(updated);
+  notifyLocalDataChanged();
   return updated;
 }
 
@@ -107,6 +111,7 @@ export async function finalizeService(service: ServiceRecord): Promise<ServiceRe
     await db.services.put(next);
     return next;
   });
+  notifyLocalDataChanged();
   return finalized;
 }
 
@@ -121,6 +126,7 @@ export async function reopenServiceAsDraft(id: string): Promise<ServiceRecord> {
     updatedAt: new Date().toISOString(),
   };
   await db.services.put(reopened);
+  notifyLocalDataChanged();
   return reopened;
 }
 
@@ -179,6 +185,7 @@ export async function duplicateServiceAsDraft(sourceId: string): Promise<Service
     finalizedAt: undefined,
   };
   await db.services.add(duplicate);
+  notifyLocalDataChanged();
   return duplicate;
 }
 
@@ -187,6 +194,7 @@ export async function deleteService(id: string): Promise<void> {
     await db.photos.where('serviceId').equals(id).delete();
     await db.services.delete(id);
   });
+  await enqueueSyncDelete('services', id);
 }
 
 export async function getService(id: string): Promise<ServiceRecord | undefined> {
@@ -222,6 +230,7 @@ export async function updateEstimateStatus(
     updatedAt: now,
   };
   await db.services.put(updated);
+  notifyLocalDataChanged();
   return updated;
 }
 
@@ -282,5 +291,6 @@ export async function convertEstimateToMaintenanceDraft(sourceId: string): Promi
     updatedAt: now,
   };
   await db.services.add(draft);
+  notifyLocalDataChanged();
   return draft;
 }

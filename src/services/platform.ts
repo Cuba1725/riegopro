@@ -13,8 +13,8 @@ export function isNativePlatform(): boolean {
 export async function initializeNativeChrome(): Promise<void> {
   if (!isNativePlatform()) return;
   try {
-    await StatusBar.setStyle({ style: Style.Dark });
-    await StatusBar.setBackgroundColor({ color: '#262626' });
+    await StatusBar.setStyle({ style: Style.Light });
+    await StatusBar.setBackgroundColor({ color: '#F4F4F4' });
   } catch {
     // Dispositivo sin soporte de StatusBar coloring
   }
@@ -58,8 +58,27 @@ export async function pickPhotoNative(
 }
 
 export interface PdfOutputResult {
-  mode: 'shared' | 'saved' | 'downloaded';
+  mode: 'shared' | 'saved' | 'downloaded' | 'opened';
   message: string;
+}
+
+function isAbortError(error: unknown): boolean {
+  if (!(error instanceof Error)) return false;
+  return error.name === 'AbortError' || /abort|cancel/i.test(error.message);
+}
+
+function triggerBrowserDownload(blob: Blob, fileName: string): void {
+  const url = URL.createObjectURL(blob);
+  const link = document.createElement('a');
+  link.href = url;
+  link.download = fileName;
+  link.rel = 'noopener';
+  link.style.display = 'none';
+  document.body.appendChild(link);
+  link.click();
+  link.remove();
+  // Mantener la URL viva lo suficiente para que navegadores móviles completen la descarga.
+  setTimeout(() => URL.revokeObjectURL(url), 60_000);
 }
 
 /**
@@ -69,30 +88,65 @@ export async function savePdfFile(blob: Blob, fileName: string): Promise<PdfOutp
   if (isNativePlatform()) {
     const dataUrl = await blobToDataUrl(blob);
     const base64 = dataUrlToBase64(dataUrl);
-    await Filesystem.writeFile({
-      path: `RiegoPro/${fileName}`,
-      data: base64,
-      directory: Directory.Documents,
-      recursive: true,
-    });
+    try {
+      await Filesystem.writeFile({
+        path: `RiegoPro/${fileName}`,
+        data: base64,
+        directory: Directory.Documents,
+        recursive: true,
+      });
+      return {
+        mode: 'saved',
+        message: `PDF guardado en Documentos/RiegoPro/${fileName}`,
+      };
+    } catch {
+      // Algunos Android restringen Documents; Cache siempre está disponible para la app.
+      await Filesystem.writeFile({
+        path: fileName,
+        data: base64,
+        directory: Directory.Cache,
+        recursive: true,
+      });
+      return {
+        mode: 'saved',
+        message: `PDF guardado en el almacenamiento de la app (${fileName}).`,
+      };
+    }
+  }
+
+  triggerBrowserDownload(blob, fileName);
+  return {
+    mode: 'downloaded',
+    message: `Descargado ${fileName}`,
+  };
+}
+
+/**
+ * Abre el PDF en una pestaña nueva del navegador (con respaldo de descarga).
+ */
+export function openPdfFile(blob: Blob, fileName: string): PdfOutputResult {
+  if (isNativePlatform()) {
     return {
-      mode: 'saved',
-      message: `Informe guardado en Documentos/RiegoPro/${fileName}`,
+      mode: 'opened',
+      message: 'Usa Compartir para abrir el PDF en tu visor.',
     };
   }
 
   const url = URL.createObjectURL(blob);
   const link = document.createElement('a');
   link.href = url;
-  link.download = fileName;
+  void fileName;
+  link.target = '_blank';
+  link.rel = 'noopener noreferrer';
+  link.style.display = 'none';
   document.body.appendChild(link);
   link.click();
-  document.body.removeChild(link);
-  setTimeout(() => URL.revokeObjectURL(url), 5000);
+  link.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 60_000);
 
   return {
-    mode: 'downloaded',
-    message: `Descargado ${fileName}`,
+    mode: 'opened',
+    message: 'PDF abierto en una pestaña nueva.',
   };
 }
 
@@ -115,32 +169,66 @@ export async function sharePdfFile(
       directory: Directory.Cache,
       recursive: true,
     });
-    await Share.share({
-      title,
-      text,
-      url: written.uri,
-      dialogTitle: 'Compartir informe técnico PDF',
-    });
+    try {
+      await Share.share({
+        title,
+        text,
+        files: [written.uri],
+        dialogTitle: title.toLowerCase().includes('presupuesto')
+          ? 'Compartir presupuesto PDF'
+          : 'Compartir informe técnico PDF',
+      });
+    } catch (error) {
+      if (isAbortError(error)) {
+        return { mode: 'shared', message: 'Compartir cancelado.' };
+      }
+      // Respaldo para versiones antiguas del plugin que esperan `url`.
+      await Share.share({
+        title,
+        text,
+        url: written.uri,
+        dialogTitle: 'Compartir PDF',
+      });
+    }
     return {
       mode: 'shared',
       message: 'Hoja de compartir abierta.',
     };
   }
 
-  // Fallback web real si el navegador soporta compartir archivos PDF
-  if (typeof navigator !== 'undefined' && navigator.share && navigator.canShare) {
-    const file = new File([blob], fileName, { type: 'application/pdf' });
-    if (navigator.canShare({ files: [file] })) {
+  // Web Share API con archivos PDF si el navegador lo permite
+  const file = new File([blob], fileName, { type: 'application/pdf' });
+  if (
+    typeof navigator !== 'undefined' &&
+    typeof navigator.share === 'function' &&
+    typeof navigator.canShare === 'function' &&
+    navigator.canShare({ files: [file] })
+  ) {
+    try {
       await navigator.share({ title, text, files: [file] });
       return {
         mode: 'shared',
-        message: 'Informe compartido.',
+        message: 'PDF compartido.',
+      };
+    } catch (error) {
+      if (isAbortError(error)) {
+        return { mode: 'shared', message: 'Compartir cancelado.' };
+      }
+      // Si el navegador rechaza el menú de compartir, descargamos como respaldo.
+      const fallback = await savePdfFile(blob, fileName);
+      return {
+        ...fallback,
+        message: `${fallback.message} (no se pudo abrir el menú para compartir)`,
       };
     }
   }
 
-  // Si no hay soporte de Web Share con archivos, descargar para que el usuario lo adjunte
-  return savePdfFile(blob, fileName);
+  // Sin Web Share con archivos: descargar para que el usuario lo adjunte manualmente
+  const fallback = await savePdfFile(blob, fileName);
+  return {
+    ...fallback,
+    message: `${fallback.message} · Adjúntalo para compartirlo.`,
+  };
 }
 
 /**

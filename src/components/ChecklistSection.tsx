@@ -45,20 +45,20 @@ export function ChecklistSection({
     return (
       <section
         key={category.key}
-        className="bg-white border border-neutral-200/80 rounded-2xl shadow-[0_1px_2px_rgba(0,0,0,0.03)] overflow-hidden"
+        className="bg-[#F4F4F4] border border-[#DADADA] rounded-2xl overflow-hidden"
       >
         <button
           type="button"
           onClick={() => toggleCategory(category.key)}
           aria-expanded={isOpen}
           className={`w-full min-h-[56px] px-3.5 py-2.5 flex items-center justify-between gap-2 text-left transition-colors ${
-            isOpen ? 'bg-[#262626] text-white' : 'bg-white text-[#262626] active:bg-neutral-100'
+            isOpen ? 'bg-[#EEEEEE] text-[#262626]' : 'bg-[#F4F4F4] text-[#262626] active:bg-[#EAEAEA]'
           }`}
         >
           <div className="flex items-center gap-2.5 min-w-0">
             <span
               className={`w-7 h-7 rounded shrink-0 flex items-center justify-center font-display font-semibold text-base ${
-                isOpen ? 'bg-[#FF8C00] text-[#262626]' : 'bg-[#262626] text-white'
+                isOpen ? 'bg-[#FF8C00] text-[#262626]' : 'bg-[#E4E4E4] text-[#262626]'
               }`}
             >
               {category.key}
@@ -70,7 +70,7 @@ export function ChecklistSection({
 
           <div className="flex items-center gap-2 shrink-0">
             {stats.warnings > 0 && (
-              <span className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded bg-red-700 text-white text-[11px] font-semibold tabular-nums">
+              <span className="inline-flex items-center gap-1 rounded bg-red-100 px-1.5 py-0.5 text-[11px] font-semibold tabular-nums text-red-800">
                 <AlertCircle className="w-3.5 h-3.5" />
                 {stats.warnings}
               </span>
@@ -78,16 +78,16 @@ export function ChecklistSection({
             <span
               className={`px-2 py-0.5 rounded text-xs font-semibold tabular-nums ${
                 complete
-                  ? 'bg-emerald-700 text-white'
+                  ? 'bg-emerald-100 text-emerald-800'
                   : isOpen
-                  ? 'bg-neutral-700 text-neutral-100'
-                  : 'bg-[#F4F4F4] text-[#262626]'
+                  ? 'bg-[#E0E0E0] text-[#262626]'
+                  : 'bg-[#EAEAEA] text-[#262626]'
               }`}
             >
               {stats.reviewed}/{stats.total}
             </span>
             {isOpen ? (
-              <ChevronDown className="w-5 h-5 text-[#FF8C00]" />
+              <ChevronDown className="w-5 h-5 text-[#B25E00]" />
             ) : (
               <ChevronRight className="w-5 h-5 text-neutral-500" />
             )}
@@ -95,7 +95,7 @@ export function ChecklistSection({
         </button>
 
         {isOpen && (
-          <div className="divide-y divide-neutral-200 p-3 space-y-3">
+          <div className="divide-y divide-[#DADADA] p-3 space-y-3">
             <ChecklistStatusSummary
               compact
               counts={stats}
@@ -122,7 +122,7 @@ export function ChecklistSection({
                         className={`shrink-0 p-1.5 rounded border text-xs ${
                           showObs
                             ? 'bg-[#FFF1DF] border-[#FF8C00] text-[#262626]'
-                            : 'bg-[#F4F4F4] border-neutral-200 text-neutral-600'
+                            : 'bg-[#F4F4F4] border-[#DADADA] text-neutral-600'
                         }`}
                       >
                         <MessageSquarePlus className="w-4 h-4" />
@@ -171,7 +171,7 @@ export function ChecklistSection({
                         onUpdateItemObservation(category.key, item.id, e.target.value)
                       }
                       placeholder="Observación opcional..."
-                      className="w-full rounded-xl border border-neutral-200 bg-neutral-50 px-3 py-2 text-sm text-[#262626] placeholder:text-neutral-400 focus:border-[#FF8C00] focus:bg-white focus:outline-none"
+                      className="w-full rounded-xl border border-[#DADADA] bg-[#EEEEEE] px-3 py-2 text-sm text-[#262626] placeholder:text-neutral-400 focus:border-[#FF8C00] focus:bg-[#F4F4F4] focus:outline-none"
                     />
                   )}
                 </div>

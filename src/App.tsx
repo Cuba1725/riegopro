@@ -4,6 +4,7 @@ import { NewDocumentModeDialog } from './components/NewDocumentModeDialog';
 import { requestPersistentStorage } from './db/database';
 import { createServiceDraft } from './db/servicesRepo';
 import { useBackButton } from './hooks/useBackButton';
+import { useCloudAccount } from './hooks/useCloudAccount';
 import { ClientsPage } from './pages/ClientsPage';
 import { HistoryPage } from './pages/HistoryPage';
 import { HomePage } from './pages/HomePage';
@@ -15,6 +16,7 @@ import { resolveDocumentMode } from './services/documentCompatibility';
 import type { AppRoute, Client, DocumentMode, Property, ServiceRecord } from './types/domain';
 
 export function App() {
+  const cloudAccount = useCloudAccount();
   const [route, setRoute] = useState<AppRoute>({ view: 'home' });
   const [previousView, setPreviousView] = useState<'home' | 'clients' | 'history'>('home');
   const [newDocumentTarget, setNewDocumentTarget] = useState<{ client?: Client; property?: Property } | null>(null);
@@ -112,6 +114,7 @@ export function App() {
           onOpenHistory={() => navigateTab('history')}
           onOpenTechnicianProfile={() => setRoute({ view: 'technician-profile' })}
           onOpenService={handleOpenService}
+          cloudAccount={cloudAccount}
         />
       )}
 
@@ -125,6 +128,7 @@ export function App() {
 
       {route.view === 'technician-profile' && (
         <TechnicianProfilePage
+          cloudAccount={cloudAccount}
           onBack={() => {
             setRoute({ view: 'home' });
             window.scrollTo({ top: 0 });

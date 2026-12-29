@@ -40,19 +40,19 @@ export function SectorsSection({
   };
 
   return (
-    <section className="bg-white border border-neutral-200/80 rounded-2xl shadow-[0_1px_2px_rgba(0,0,0,0.03)] overflow-hidden">
+    <section className="bg-[#F4F4F4] border border-[#DADADA] rounded-2xl overflow-hidden">
       <button
         type="button"
         onClick={onToggle}
         aria-expanded={isOpen}
         className={`w-full min-h-[56px] px-3.5 py-2.5 flex items-center justify-between gap-2 text-left transition-colors ${
-          isOpen ? 'bg-[#262626] text-white' : 'bg-white text-[#262626] active:bg-neutral-100'
+          isOpen ? 'bg-[#EEEEEE] text-[#262626]' : 'bg-[#F4F4F4] text-[#262626] active:bg-[#EAEAEA]'
         }`}
       >
         <div className="flex items-center gap-2.5 min-w-0">
           <span
             className={`w-7 h-7 rounded shrink-0 flex items-center justify-center font-display font-semibold text-base ${
-              isOpen ? 'bg-[#FF8C00] text-[#262626]' : 'bg-[#262626] text-white'
+              isOpen ? 'bg-[#FF8C00] text-[#262626]' : 'bg-[#E4E4E4] text-[#262626]'
             }`}
           >
             E
@@ -65,13 +65,13 @@ export function SectorsSection({
         <div className="flex items-center gap-2 shrink-0">
           <span
             className={`px-2 py-0.5 rounded text-xs font-semibold tabular-nums ${
-              isOpen ? 'bg-neutral-700 text-neutral-100' : 'bg-[#F4F4F4] text-[#262626]'
+              isOpen ? 'bg-[#E0E0E0] text-[#262626]' : 'bg-[#EAEAEA] text-[#262626]'
             }`}
           >
             {sectors.length} {sectors.length === 1 ? 'sector' : 'sectores'}
           </span>
           {isOpen ? (
-            <ChevronDown className="w-5 h-5 text-[#FF8C00]" />
+            <ChevronDown className="w-5 h-5 text-[#B25E00]" />
           ) : (
             <ChevronRight className="w-5 h-5 text-neutral-500" />
           )}
@@ -88,7 +88,7 @@ export function SectorsSection({
             />
           )}
           {sectors.length === 0 ? (
-            <div className="rounded border border-dashed border-neutral-200 bg-[#F4F4F4] p-4 text-center text-sm text-neutral-600">
+            <div className="rounded border border-dashed border-[#DADADA] bg-[#F4F4F4] p-4 text-center text-sm text-neutral-600">
               No hay sectores cargados todavía. Agrega cada sector del sistema para registrar
               activación, presión, caudal y uniformidad.
             </div>
@@ -96,10 +96,10 @@ export function SectorsSection({
             sectors.map((sector, idx) => (
               <div
                 key={sector.id}
-                className="rounded-2xl border border-neutral-200 bg-[#FAFAFA] p-3 space-y-3"
+                className="rounded-2xl border border-[#DADADA] bg-[#EEEEEE] p-3 space-y-3"
               >
                 <div className="flex items-center gap-2">
-                  <span className="px-2 py-1 rounded bg-[#262626] text-[#FF8C00] font-display font-semibold text-sm tabular-nums shrink-0">
+                  <span className="shrink-0 rounded-lg bg-[#FFF1DF] px-2 py-1 font-display text-sm font-semibold tabular-nums text-[#8A4B00]">
                     #{idx + 1}
                   </span>
                   <input
@@ -108,7 +108,7 @@ export function SectorsSection({
                     value={sector.nameOrNumber}
                     onChange={(e) => updateSector(sector.id, { nameOrNumber: e.target.value })}
                     placeholder="Nombre o número del sector"
-                    className="flex-1 min-h-11 rounded-xl border border-neutral-200 bg-white px-3 text-sm font-semibold text-[#262626] focus:border-[#FF8C00] focus:outline-none"
+                    className="flex-1 min-h-11 rounded-xl border border-[#DADADA] bg-[#F4F4F4] px-3 text-sm font-semibold text-[#262626] focus:border-[#FF8C00] focus:outline-none"
                   />
                   {!disabled && (
                     <button
@@ -175,7 +175,7 @@ export function SectorsSection({
                       value={sector.pressure}
                       onChange={(e) => updateSector(sector.id, { pressure: e.target.value })}
                       placeholder="Ej: 2.8 bar"
-                      className="w-full min-h-11 rounded-xl border border-neutral-200 bg-white px-3 text-sm tabular-nums text-[#262626] focus:border-[#FF8C00] focus:outline-none"
+                      className="w-full min-h-11 rounded-xl border border-[#DADADA] bg-[#F4F4F4] px-3 text-sm tabular-nums text-[#262626] focus:border-[#FF8C00] focus:outline-none"
                     />
                   </div>
                   <div>
@@ -188,7 +188,7 @@ export function SectorsSection({
                       value={sector.flow}
                       onChange={(e) => updateSector(sector.id, { flow: e.target.value })}
                       placeholder="Ej: 18 l/min"
-                      className="w-full min-h-11 rounded-xl border border-neutral-200 bg-white px-3 text-sm tabular-nums text-[#262626] focus:border-[#FF8C00] focus:outline-none"
+                      className="w-full min-h-11 rounded-xl border border-[#DADADA] bg-[#F4F4F4] px-3 text-sm tabular-nums text-[#262626] focus:border-[#FF8C00] focus:outline-none"
                     />
                   </div>
                 </div>
@@ -216,7 +216,7 @@ export function SectorsSection({
                     value={sector.observations}
                     onChange={(e) => updateSector(sector.id, { observations: e.target.value })}
                     placeholder="Detalles técnicos del sector..."
-                    className="w-full rounded-xl border border-neutral-200 bg-white px-3 py-2 text-sm text-[#262626] focus:border-[#FF8C00] focus:outline-none"
+                    className="w-full rounded-xl border border-[#DADADA] bg-[#F4F4F4] px-3 py-2 text-sm text-[#262626] focus:border-[#FF8C00] focus:outline-none"
                   />
                 </div>
               </div>

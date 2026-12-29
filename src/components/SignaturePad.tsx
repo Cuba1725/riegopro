@@ -106,7 +106,7 @@ export function SignaturePad({
   };
 
   return (
-    <section className="space-y-3 rounded-2xl border border-neutral-200/80 bg-white shadow-[0_1px_2px_rgba(0,0,0,0.03)] p-3.5">
+    <section className="space-y-3 rounded-2xl border border-[#DADADA] bg-[#F4F4F4] p-3.5">
       <div>
         <h3 className="font-display text-lg font-semibold text-[#262626]">Conformidad del cliente</h3>
         <p className="mt-0.5 text-xs text-neutral-600">Opcional. La firma se guarda en el dispositivo y se imprime en el documento.</p>
@@ -124,11 +124,11 @@ export function SignaturePad({
               onChange({ ...value, signerName: nextName.trim() });
             }
           }}
-          className="w-full min-h-11 rounded-xl border border-neutral-200 bg-neutral-50 px-3 text-sm text-[#262626] focus:border-[#FF8C00] focus:bg-white focus:outline-none"
+          className="w-full min-h-11 rounded-xl border border-[#DADADA] bg-[#EEEEEE] px-3 text-sm text-[#262626] focus:border-[#FF8C00] focus:bg-[#F4F4F4] focus:outline-none"
         />
       </label>
       <div>
-        <div className="relative overflow-hidden rounded border border-dashed border-neutral-400 bg-[#FAFAFA]">
+        <div className="relative overflow-hidden rounded border border-dashed border-[#CFCFCF] bg-[#EEEEEE]">
           <canvas
             ref={canvasRef}
             width={CANVAS_WIDTH}
@@ -160,7 +160,7 @@ export function SignaturePad({
           <button
             type="button"
             onClick={handleClear}
-            className="inline-flex min-h-9 items-center gap-1.5 rounded-xl border border-neutral-200 px-2.5 text-xs font-semibold text-neutral-700 active:bg-neutral-100"
+            className="inline-flex min-h-9 items-center gap-1.5 rounded-xl border border-[#DADADA] px-2.5 text-xs font-semibold text-neutral-700 active:bg-neutral-100"
           >
             <Eraser className="h-4 w-4" /> Borrar firma
           </button>

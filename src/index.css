@@ -19,8 +19,8 @@
   --rp-orange-hover: #E07B00;
   --rp-gray: #F4F4F4;
   --rp-dark: #262626;
-  --rp-surface: #FFFFFF;
-  --rp-border: #E7E7E7;
+  --rp-surface: #F4F4F4;
+  --rp-border: #DADADA;
   --rp-text-muted: #5C5C5C;
   --rp-safe-top: env(safe-area-inset-top, 0px);
   --rp-safe-bottom: env(safe-area-inset-bottom, 0px);

@@ -23,7 +23,7 @@ export function BrandLogo({ compact = false, onDark = true }: BrandLogoProps) {
             compact ? 'text-[22px]' : 'text-[26px]'
           } ${onDark ? 'text-white' : 'text-[#262626]'}`}
         >
-          RIEGO<span className="text-[#FF8C00]">PRO</span>
+          RIEGO<span className={onDark ? 'text-[#FF8C00]' : 'text-[#B25E00]'}>PRO</span>
         </span>
         {!compact && (
           <p

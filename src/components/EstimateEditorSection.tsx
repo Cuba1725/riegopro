@@ -19,7 +19,7 @@ interface EstimateEditorSectionProps {
 }
 
 const inputClassName =
-  'w-full min-h-11 rounded-xl border border-neutral-200 bg-neutral-50 px-3 text-sm text-[#262626] placeholder:text-neutral-400 focus:border-[#FF8C00] focus:bg-white focus:outline-none';
+  'w-full min-h-11 rounded-xl border border-[#DADADA] bg-[#EEEEEE] px-3 text-sm text-[#262626] placeholder:text-neutral-400 focus:border-[#FF8C00] focus:bg-[#F4F4F4] focus:outline-none';
 
 function formatPercentInput(basisPoints: number): string {
   const whole = Math.floor(basisPoints / 100);
@@ -148,7 +148,7 @@ export function EstimateEditorSection({
 
   return (
     <div className="space-y-4">
-      <section className="rounded-2xl border border-neutral-200/80 bg-white shadow-[0_1px_2px_rgba(0,0,0,0.03)] p-3.5">
+      <section className="rounded-2xl border border-[#DADADA] bg-[#F4F4F4] p-3.5">
         <div className="flex items-start justify-between gap-3">
           <div>
             <h2 className="font-display text-xl font-semibold text-[#262626]">Presupuesto de trabajo</h2>
@@ -161,14 +161,14 @@ export function EstimateEditorSection({
         </div>
       </section>
 
-      <section className="space-y-3 rounded-2xl border border-neutral-200/80 bg-white shadow-[0_1px_2px_rgba(0,0,0,0.03)] p-3.5">
+      <section className="space-y-3 rounded-2xl border border-[#DADADA] bg-[#F4F4F4] p-3.5">
         <div className="flex items-center justify-between gap-2">
           <h3 className="font-display text-lg font-semibold text-[#262626]">Conceptos</h3>
           <span className="text-xs tabular-nums text-neutral-500">{estimate.items.length}</span>
         </div>
 
         {estimate.items.length === 0 && (
-          <p className="rounded border border-dashed border-neutral-200 bg-neutral-50 p-3 text-sm text-neutral-600">
+          <p className="rounded border border-dashed border-[#DADADA] bg-[#EEEEEE] p-3 text-sm text-neutral-600">
             Agrega materiales o trabajos para armar la propuesta.
           </p>
         )}
@@ -183,7 +183,7 @@ export function EstimateEditorSection({
             const priceError = firstError(calculation.errors, item.id, 'unitPriceMinor');
             const priceText = item.unitPriceInput ?? formatArsInput(item.unitPriceMinor);
             return (
-              <article key={item.id} className={`rounded-xl border ${included ? 'border-neutral-200 bg-white' : 'border-neutral-200 bg-neutral-50'}`}>
+              <article key={item.id} className={`rounded-xl border ${included ? 'border-[#DADADA] bg-[#F4F4F4]' : 'border-[#DADADA] bg-[#EEEEEE]'}`}>
                 <div className="flex items-start gap-2 p-2.5">
                   <button
                     type="button"
@@ -211,7 +211,7 @@ export function EstimateEditorSection({
                   </button>
                 </div>
                 {expanded && (
-                  <div className="grid grid-cols-2 gap-2.5 border-t border-neutral-200 p-2.5">
+                  <div className="grid grid-cols-2 gap-2.5 border-t border-[#DADADA] p-2.5">
                     <label className="col-span-2">
                       <span className="mb-1 block text-[10px] font-semibold text-neutral-600">Descripción</span>
                       <input autoFocus value={item.description} onChange={(event) => updateItem(item.id, { description: event.target.value })} placeholder="Ej.: Tubería de polietileno" className={inputClassName} />
@@ -250,23 +250,23 @@ export function EstimateEditorSection({
         </div>
 
         <div className="grid grid-cols-2 gap-2">
-          <button type="button" onClick={() => addItem('material')} className="flex min-h-11 items-center justify-center gap-1.5 rounded border border-[#262626] bg-[#F4F4F4] px-2 text-xs font-semibold text-[#262626] active:bg-neutral-200">
-            <Plus className="h-4 w-4 text-[#FF8C00]" /> Material
+          <button type="button" onClick={() => addItem('material')} className="flex min-h-11 items-center justify-center gap-1.5 rounded-xl border border-[#D4D4D4] bg-[#F4F4F4] px-2 text-xs font-semibold text-[#262626] active:bg-[#E8E8E8]">
+            <Plus className="h-4 w-4 text-[#B25E00]" /> Material
           </button>
-          <button type="button" onClick={() => addItem('trabajo')} className="flex min-h-11 items-center justify-center gap-1.5 rounded border border-[#262626] bg-[#F4F4F4] px-2 text-xs font-semibold text-[#262626] active:bg-neutral-200">
-            <Plus className="h-4 w-4 text-[#FF8C00]" /> Trabajo
+          <button type="button" onClick={() => addItem('trabajo')} className="flex min-h-11 items-center justify-center gap-1.5 rounded-xl border border-[#D4D4D4] bg-[#F4F4F4] px-2 text-xs font-semibold text-[#262626] active:bg-[#E8E8E8]">
+            <Plus className="h-4 w-4 text-[#B25E00]" /> Trabajo
           </button>
         </div>
       </section>
 
-      <section className="space-y-3 rounded-2xl border border-neutral-200/80 bg-white shadow-[0_1px_2px_rgba(0,0,0,0.03)] p-3.5">
+      <section className="space-y-3 rounded-2xl border border-[#DADADA] bg-[#F4F4F4] p-3.5">
         <div className="flex items-center justify-between gap-2">
           <div>
             <h3 className="font-display text-lg font-semibold text-[#262626]">Mano de obra</h3>
             <p className="text-[11px] text-neutral-500">Cada línea se incluye y calcula por separado.</p>
           </div>
-          <button type="button" onClick={addLabor} className="inline-flex min-h-10 items-center gap-1 rounded border border-[#262626] px-2.5 text-xs font-semibold text-[#262626] active:bg-neutral-100">
-            <Plus className="h-4 w-4 text-[#FF8C00]" /> Agregar
+          <button type="button" onClick={addLabor} className="inline-flex min-h-10 items-center gap-1 rounded-xl border border-[#D4D4D4] px-2.5 text-xs font-semibold text-[#262626] active:bg-[#E8E8E8]">
+            <Plus className="h-4 w-4 text-[#B25E00]" /> Agregar
           </button>
         </div>
         {laborItems.length === 0 ? (
@@ -280,7 +280,7 @@ export function EstimateEditorSection({
               const error = calculation.errors.find((entry) => entry.itemId === item.id)?.message;
               const descriptionError = firstError(validationErrors, item.id, 'description');
               return (
-                <article key={item.id} className={`rounded-xl border ${included ? 'border-neutral-200 bg-white' : 'border-neutral-200 bg-neutral-50'}`}>
+                <article key={item.id} className={`rounded-xl border ${included ? 'border-[#DADADA] bg-[#F4F4F4]' : 'border-[#DADADA] bg-[#EEEEEE]'}`}>
                   <div className="flex items-center gap-2 p-2.5">
                     <button type="button" aria-expanded={expanded} onClick={() => setExpandedLaborId(expanded ? null : item.id)} className="min-w-0 flex-1 text-left">
                       <span className="block truncate text-sm font-semibold text-[#262626]">{item.description.trim() || 'Mano de obra'}</span>
@@ -292,7 +292,7 @@ export function EstimateEditorSection({
                     </button>
                   </div>
                   {expanded && (
-                    <div className="grid grid-cols-1 gap-2.5 border-t border-neutral-200 p-2.5 sm:grid-cols-2">
+                    <div className="grid grid-cols-1 gap-2.5 border-t border-[#DADADA] p-2.5 sm:grid-cols-2">
                       <label>
                         <span className="mb-1 block text-[10px] font-semibold text-neutral-600">Descripción</span>
                         <input autoFocus value={item.description} onChange={(event) => updateLabor(item.id, { description: event.target.value })} placeholder="Ej.: Instalación y pruebas" className={inputClassName} />
@@ -316,7 +316,7 @@ export function EstimateEditorSection({
         )}
       </section>
 
-      <section className="space-y-3 rounded-2xl border border-neutral-200/80 bg-white shadow-[0_1px_2px_rgba(0,0,0,0.03)] p-3.5">
+      <section className="space-y-3 rounded-2xl border border-[#DADADA] bg-[#F4F4F4] p-3.5">
         <h3 className="font-display text-lg font-semibold text-[#262626]">Descuento</h3>
         <div className="grid grid-cols-[minmax(0,1fr)_minmax(0,1.2fr)] gap-2">
           <label>
@@ -339,7 +339,7 @@ export function EstimateEditorSection({
         </div>
       </section>
 
-      <section className="space-y-3 rounded-2xl border border-neutral-200/80 bg-white shadow-[0_1px_2px_rgba(0,0,0,0.03)] p-3.5">
+      <section className="space-y-3 rounded-2xl border border-[#DADADA] bg-[#F4F4F4] p-3.5">
         <div>
           <h3 className="font-display text-lg font-semibold text-[#262626]">Impuestos y seña</h3>
           <p className="text-[11px] text-neutral-500">Opcional. Se calcula sobre el subtotal con descuento.</p>
@@ -406,15 +406,15 @@ export function EstimateEditorSection({
         </div>
       </section>
 
-      <section className="overflow-hidden rounded-2xl border border-neutral-200/80 bg-white shadow-[0_1px_2px_rgba(0,0,0,0.03)]">
-        <div className="bg-[#262626] px-3.5 py-2.5 text-white">
-          <h3 className="font-display text-lg font-semibold ">Resumen</h3>
+      <section className="overflow-hidden rounded-2xl border border-[#DADADA] bg-[#F4F4F4]">
+        <div className="border-b border-[#DADADA] bg-[#EEEEEE] px-3.5 py-2.5 text-[#262626]">
+          <h3 className="font-display text-lg font-semibold">Resumen</h3>
         </div>
         <dl className="space-y-2 p-3.5 text-sm tabular-nums">
           <div className="flex justify-between gap-3"><dt className="text-neutral-600">Materiales</dt><dd className="font-medium">{formatArsMinor(calculation.materialsSubtotalMinor)}</dd></div>
           <div className="flex justify-between gap-3"><dt className="text-neutral-600">Trabajos</dt><dd className="font-medium">{formatArsMinor(calculation.workSubtotalMinor)}</dd></div>
           <div className="flex justify-between gap-3"><dt className="text-neutral-600">Mano de obra</dt><dd className="font-medium">{formatArsMinor(calculation.laborSubtotalMinor)}</dd></div>
-          <div className="flex justify-between gap-3 border-t border-neutral-200 pt-2"><dt className="font-semibold">Subtotal general</dt><dd className="font-semibold">{formatArsMinor(calculation.subtotalMinor)}</dd></div>
+          <div className="flex justify-between gap-3 border-t border-[#DADADA] pt-2"><dt className="font-semibold">Subtotal general</dt><dd className="font-semibold">{formatArsMinor(calculation.subtotalMinor)}</dd></div>
           <div className="flex justify-between gap-3"><dt className="text-neutral-600">Descuento aplicado</dt><dd className="font-medium">− {formatArsMinor(calculation.discountMinor)}</dd></div>
           {(calculation.taxMinor > 0 || calculation.taxPercentBasisPoints > 0) && (
             <div className="flex justify-between gap-3">
@@ -424,11 +424,11 @@ export function EstimateEditorSection({
               <dd className="font-medium">{formatArsMinor(calculation.taxMinor)}</dd>
             </div>
           )}
-          <div className="flex justify-between gap-3 border-t border-neutral-300 pt-2 text-base"><dt className="font-display font-semibold ">Total final</dt><dd className="font-display font-semibold">{formatArsMinor(calculation.totalMinor)}</dd></div>
+          <div className="flex justify-between gap-3 border-t border-[#DADADA] pt-2 text-base"><dt className="font-display font-semibold ">Total final</dt><dd className="font-display font-semibold">{formatArsMinor(calculation.totalMinor)}</dd></div>
           {calculation.advanceMinor > 0 && (
             <>
               <div className="flex justify-between gap-3"><dt className="text-neutral-600">Seña / anticipo</dt><dd className="font-medium">− {formatArsMinor(calculation.advanceMinor)}</dd></div>
-              <div className="flex justify-between gap-3 border-t border-neutral-200 pt-2"><dt className="font-semibold">Saldo a abonar</dt><dd className="font-semibold">{formatArsMinor(calculation.balanceMinor)}</dd></div>
+              <div className="flex justify-between gap-3 border-t border-[#DADADA] pt-2"><dt className="font-semibold">Saldo a abonar</dt><dd className="font-semibold">{formatArsMinor(calculation.balanceMinor)}</dd></div>
             </>
           )}
         </dl>
@@ -437,16 +437,16 @@ export function EstimateEditorSection({
         ))}
       </section>
 
-      <section className="overflow-hidden rounded-2xl border border-neutral-200/80 bg-white shadow-[0_1px_2px_rgba(0,0,0,0.03)]">
+      <section className="overflow-hidden rounded-2xl border border-[#DADADA] bg-[#F4F4F4]">
         <button type="button" aria-expanded={conditionsOpen} onClick={() => setConditionsOpen((open) => !open)} className="flex min-h-12 w-full items-center justify-between gap-3 px-3.5 text-left">
           <span>
             <span className="block font-display text-lg font-semibold text-[#262626]">Condiciones y notas</span>
             <span className="block text-[11px] text-neutral-500">Opcional</span>
           </span>
-          {conditionsOpen ? <ChevronUp className="h-5 w-5 text-[#FF8C00]" /> : <ChevronDown className="h-5 w-5 text-[#FF8C00]" />}
+          {conditionsOpen ? <ChevronUp className="h-5 w-5 text-[#B25E00]" /> : <ChevronDown className="h-5 w-5 text-[#B25E00]" />}
         </button>
         {conditionsOpen && (
-          <div className="space-y-3 border-t border-neutral-200 p-3.5">
+          <div className="space-y-3 border-t border-[#DADADA] p-3.5">
             <label className="block">
               <span className="mb-1 block text-xs font-semibold text-neutral-600">Descripción general del trabajo</span>
               <textarea rows={3} value={estimate.workDescription ?? ''} onChange={(event) => onChange({ ...estimate, workDescription: event.target.value })} placeholder="Alcance general de la propuesta" className={`${inputClassName} py-2.5`} />

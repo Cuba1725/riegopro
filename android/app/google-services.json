@@ -1,0 +1,47 @@
+{
+  "project_info": {
+    "project_number": "590956563031",
+    "project_id": "riegopro2027",
+    "storage_bucket": "riegopro2027.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:590956563031:android:ef6702efd3c980350fb112",
+        "android_client_info": {
+          "package_name": "com.riegopro.app"
+        }
+      },
+      "oauth_client": [
+        {
+          "client_id": "590956563031-pt2jh3hgomk778n1eq8hhgmj38kdcr2g.apps.googleusercontent.com",
+          "client_type": 1,
+          "android_info": {
+            "package_name": "com.riegopro.app",
+            "certificate_hash": "eabd281b388baef49a8af831a2d51abc76750942"
+          }
+        },
+        {
+          "client_id": "590956563031-uco6gkartql49ndvtefk9mg88leljrrd.apps.googleusercontent.com",
+          "client_type": 3
+        }
+      ],
+      "api_key": [
+        {
+          "current_key": "AIzaSyBW8J3urtAikKzje6LNGDvK7LQvqYsXwtM"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": [
+            {
+              "client_id": "590956563031-uco6gkartql49ndvtefk9mg88leljrrd.apps.googleusercontent.com",
+              "client_type": 3
+            }
+          ]
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}
