@@ -1,4 +1,4 @@
-import { db } from './database';
+import { getActiveDb } from './scope';
 import type { TechnicianProfile, TechnicianSocialNetwork } from '../types/domain';
 import { DEFAULT_TECHNICIAN } from '../constants/checklist';
 import { notifyLocalDataChanged, notifyProfileUpdated } from '../services/syncEvents';
@@ -15,6 +15,7 @@ export function resolveTechnicianDisplayName(profile: TechnicianProfile): string
 /** Lee el nombre visible del perfil guardado sin lanzar si el almacenamiento falla. */
 export async function getTechnicianDisplayName(): Promise<string> {
   try {
+    const db = getActiveDb();
     const setting = await db.settings.get(TECHNICIAN_PROFILE_SETTING_KEY);
     return resolveTechnicianDisplayName(parseTechnicianProfileSetting(setting?.value));
   } catch {
@@ -71,6 +72,7 @@ function normalizeProfile(profile: TechnicianProfile): TechnicianProfile {
 
 /** Devuelve un perfil vacío si aún no fue configurado o su contenido no es válido. */
 export async function getTechnicianProfile(): Promise<TechnicianProfile> {
+  const db = getActiveDb();
   const setting = await db.settings.get(TECHNICIAN_PROFILE_SETTING_KEY);
   if (!setting) return createEmptyTechnicianProfile();
 
@@ -91,6 +93,7 @@ export async function saveTechnicianProfile(
   if (!isTechnicianProfile(profile)) {
     throw new Error('El perfil del técnico tiene un formato inválido.');
   }
+  const db = getActiveDb();
   const normalized = normalizeProfile(profile);
   const updatedAt = new Date().toISOString();
   await db.transaction('rw', db.settings, async () => {
@@ -109,6 +112,7 @@ export async function saveTechnicianProfile(
 
 /** Fecha de la última modificación local del perfil (para resolver sincronización). */
 export async function getTechnicianProfileUpdatedAt(): Promise<string> {
+  const db = getActiveDb();
   const setting = await db.settings.get(TECHNICIAN_PROFILE_UPDATED_AT_KEY);
   return setting?.value ?? '';
 }
@@ -124,6 +128,7 @@ export async function saveTechnicianProfileFromCloud(
   if (!isTechnicianProfile(profile)) {
     throw new Error('El perfil recibido tiene un formato inválido.');
   }
+  const db = getActiveDb();
   const normalized = normalizeProfile(profile);
   await db.transaction('rw', db.settings, async () => {
     await db.settings.put({

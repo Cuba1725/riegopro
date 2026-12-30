@@ -1,4 +1,4 @@
-import { db } from './database';
+import { getActiveDb } from './scope';
 import {
   DEFAULT_TECHNICIAN,
   createEmptyDiagnosis,
@@ -16,6 +16,7 @@ import { notifyLocalDataChanged } from '../services/syncEvents';
 import { enqueueSyncDelete } from './syncQueue';
 
 async function generateServiceCode(dateIso: string): Promise<string> {
+  const db = getActiveDb();
   const year = dateIso.slice(0, 4) || String(new Date().getFullYear());
   const counterKey = `service_seq_${year}`;
 
@@ -40,6 +41,7 @@ export interface CreateServiceOptions {
 export async function createServiceDraft(
   options: CreateServiceOptions = {}
 ): Promise<ServiceRecord> {
+  const db = getActiveDb();
   const now = new Date().toISOString();
   const date = todayIsoDate();
   const code = await generateServiceCode(date);
@@ -74,6 +76,7 @@ export async function createServiceDraft(
 }
 
 export async function saveService(service: ServiceRecord): Promise<ServiceRecord> {
+  const db = getActiveDb();
   const updated: ServiceRecord = {
     ...service,
     updatedAt: new Date().toISOString(),
@@ -84,6 +87,7 @@ export async function saveService(service: ServiceRecord): Promise<ServiceRecord
 }
 
 export async function finalizeService(service: ServiceRecord): Promise<ServiceRecord> {
+  const db = getActiveDb();
   if (!service.clientId || !service.clientName.trim()) {
     throw new Error('Debes seleccionar o registrar un cliente antes de finalizar el servicio.');
   }
@@ -116,6 +120,7 @@ export async function finalizeService(service: ServiceRecord): Promise<ServiceRe
 }
 
 export async function reopenServiceAsDraft(id: string): Promise<ServiceRecord> {
+  const db = getActiveDb();
   const existing = await db.services.get(id);
   if (!existing) {
     throw new Error('Servicio no encontrado.');
@@ -131,6 +136,7 @@ export async function reopenServiceAsDraft(id: string): Promise<ServiceRecord> {
 }
 
 export async function duplicateServiceAsDraft(sourceId: string): Promise<ServiceRecord> {
+  const db = getActiveDb();
   const source = await db.services.get(sourceId);
   if (!source) {
     throw new Error('Servicio original no encontrado.');
@@ -190,6 +196,7 @@ export async function duplicateServiceAsDraft(sourceId: string): Promise<Service
 }
 
 export async function deleteService(id: string): Promise<void> {
+  const db = getActiveDb();
   await db.transaction('rw', db.services, db.photos, async () => {
     await db.photos.where('serviceId').equals(id).delete();
     await db.services.delete(id);
@@ -198,10 +205,12 @@ export async function deleteService(id: string): Promise<void> {
 }
 
 export async function getService(id: string): Promise<ServiceRecord | undefined> {
+  const db = getActiveDb();
   return db.services.get(id);
 }
 
 export async function listServices(): Promise<ServiceRecord[]> {
+  const db = getActiveDb();
   const all = await db.services.toArray();
   return all.sort((a, b) => {
     if (a.date !== b.date) return b.date.localeCompare(a.date);
@@ -210,6 +219,7 @@ export async function listServices(): Promise<ServiceRecord[]> {
 }
 
 export async function listServicesByClient(clientId: string): Promise<ServiceRecord[]> {
+  const db = getActiveDb();
   const items = await db.services.where('clientId').equals(clientId).toArray();
   return items.sort((a, b) => b.updatedAt.localeCompare(a.updatedAt));
 }
@@ -220,6 +230,7 @@ export async function updateEstimateStatus(
   id: string,
   status: EstimateStatus
 ): Promise<ServiceRecord> {
+  const db = getActiveDb();
   const existing = await db.services.get(id);
   if (!existing) throw new Error('Servicio no encontrado.');
   const now = new Date().toISOString();
@@ -236,6 +247,7 @@ export async function updateEstimateStatus(
 
 /** Crea un borrador de mantenimiento a partir de un presupuesto aprobado, sin alterar el original. */
 export async function convertEstimateToMaintenanceDraft(sourceId: string): Promise<ServiceRecord> {
+  const db = getActiveDb();
   const source = await db.services.get(sourceId);
   if (!source) throw new Error('Presupuesto original no encontrado.');
   const now = new Date().toISOString();

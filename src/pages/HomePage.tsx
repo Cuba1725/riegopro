@@ -1,4 +1,4 @@
-import { useLiveQuery } from 'dexie-react-hooks';
+import { useScopedLiveQuery } from '../hooks/useActiveDb';
 import {
   AlertCircle,
   ChevronRight,
@@ -20,7 +20,6 @@ import {
   formatDisplayDate,
   todayIsoDate,
 } from '../constants/checklist';
-import { db } from '../db/database';
 import { getTechnicianDisplayName } from '../db/technicianProfileRepo';
 import type { CloudAccountController, CloudSyncStatus } from '../hooks/useCloudAccount';
 import type { ServiceRecord } from '../types/domain';
@@ -51,13 +50,13 @@ export function HomePage({
   onOpenService,
   cloudAccount,
 }: HomePageProps) {
-  const services = useLiveQuery(async () => {
+  const services = useScopedLiveQuery(async (db) => {
     const all = await db.services.toArray();
     return all.sort((a, b) => b.updatedAt.localeCompare(a.updatedAt));
-  }, []);
+  });
 
-  const clientsCount = useLiveQuery(() => db.clients.count(), []) ?? 0;
-  const technicianName = useLiveQuery(() => getTechnicianDisplayName(), []) ?? '';
+  const clientsCount = useScopedLiveQuery((db) => db.clients.count()) ?? 0;
+  const technicianName = useScopedLiveQuery(() => getTechnicianDisplayName()) ?? '';
 
   const list = services ?? [];
   const drafts = list.filter((s) => s.status === 'borrador');

@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { useLiveQuery } from 'dexie-react-hooks';
+import { useScopedLiveQuery } from '../hooks/useActiveDb';
 import {
   ChevronDown,
   ChevronRight,
@@ -22,7 +22,6 @@ import {
   updateClient,
   updateProperty,
 } from '../db/clientsRepo';
-import { db } from '../db/database';
 import type { Client, Property } from '../types/domain';
 
 interface ClientsPageProps {
@@ -58,13 +57,13 @@ export function ClientsPage({ onStartServiceForClient }: ClientsPageProps) {
   const [deletePropTarget, setDeletePropTarget] = useState<Property | null>(null);
 
   const clients =
-    useLiveQuery(async () => {
+    useScopedLiveQuery(async (db) => {
       const all = await db.clients.toArray();
       return all.sort((a, b) => a.name.localeCompare(b.name, 'es'));
-    }, []) ?? [];
+    }) ?? [];
 
-  const properties = useLiveQuery(() => db.properties.toArray(), []) ?? [];
-  const services = useLiveQuery(() => db.services.toArray(), []) ?? [];
+  const properties = useScopedLiveQuery((db) => db.properties.toArray()) ?? [];
+  const services = useScopedLiveQuery((db) => db.services.toArray()) ?? [];
 
   const normalizedQuery = query.trim().toLowerCase();
   const filteredClients = clients.filter((client) => {

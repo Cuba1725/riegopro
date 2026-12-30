@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
-import { db } from '../db/database';
+import { legacyDb as db } from '../db/database';
 import { createClient } from '../db/clientsRepo';
 import {
   convertEstimateToMaintenanceDraft,

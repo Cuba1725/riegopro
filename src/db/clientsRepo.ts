@@ -1,4 +1,4 @@
-import { db } from './database';
+import { getActiveDb } from './scope';
 import type { Client, Property } from '../types/domain';
 import { notifyLocalDataChanged } from '../services/syncEvents';
 import { enqueueSyncDelete } from './syncQueue';
@@ -26,6 +26,7 @@ export interface CreateClientWithPropertyInput extends CreateClientInput {
 export async function createClientWithProperty(
   input: CreateClientWithPropertyInput
 ): Promise<{ client: Client; property?: Property }> {
+  const db = getActiveDb();
   const name = input.name.trim();
   if (!name) throw new Error('El nombre del cliente es obligatorio.');
   const address = input.property?.address.trim() ?? '';
@@ -64,6 +65,7 @@ export async function createClientWithProperty(
 }
 
 export async function createClient(input: CreateClientInput): Promise<Client> {
+  const db = getActiveDb();
   const name = input.name.trim();
   if (!name) {
     throw new Error('El nombre del cliente es obligatorio.');
@@ -87,6 +89,7 @@ export async function updateClient(
   id: string,
   patch: Partial<CreateClientInput>
 ): Promise<Client> {
+  const db = getActiveDb();
   const existing = await db.clients.get(id);
   if (!existing) {
     throw new Error('Cliente no encontrado.');
@@ -112,6 +115,7 @@ export async function updateClient(
  * NO se borran porque conservan su snapshot (clientName, phone, address, locality).
  */
 export async function deleteClient(id: string): Promise<void> {
+  const db = getActiveDb();
   const propertyIds = await db.properties.where('clientId').equals(id).primaryKeys();
   await db.transaction('rw', db.clients, db.properties, async () => {
     await db.properties.where('clientId').equals(id).delete();
@@ -124,15 +128,18 @@ export async function deleteClient(id: string): Promise<void> {
 }
 
 export async function listClients(): Promise<Client[]> {
+  const db = getActiveDb();
   const all = await db.clients.toArray();
   return all.sort((a, b) => a.name.localeCompare(b.name, 'es'));
 }
 
 export async function getClient(id: string): Promise<Client | undefined> {
+  const db = getActiveDb();
   return db.clients.get(id);
 }
 
 export async function createProperty(input: CreatePropertyInput): Promise<Property> {
+  const db = getActiveDb();
   const address = input.address.trim();
   if (!address) {
     throw new Error('La dirección de la propiedad es obligatoria.');
@@ -157,6 +164,7 @@ export async function updateProperty(
   id: string,
   patch: Partial<Omit<CreatePropertyInput, 'clientId'>>
 ): Promise<Property> {
+  const db = getActiveDb();
   const existing = await db.properties.get(id);
   if (!existing) {
     throw new Error('Propiedad no encontrada.');
@@ -178,15 +186,18 @@ export async function updateProperty(
 }
 
 export async function deleteProperty(id: string): Promise<void> {
+  const db = getActiveDb();
   await db.properties.delete(id);
   await enqueueSyncDelete('properties', id);
 }
 
 export async function listPropertiesByClient(clientId: string): Promise<Property[]> {
+  const db = getActiveDb();
   const items = await db.properties.where('clientId').equals(clientId).toArray();
   return items.sort((a, b) => a.label.localeCompare(b.label, 'es'));
 }
 
 export async function countServicesForClient(clientId: string): Promise<number> {
+  const db = getActiveDb();
   return db.services.where('clientId').equals(clientId).count();
 }

@@ -3,7 +3,7 @@ import { createRoot, type Root } from 'react-dom/client';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { App } from '../App';
 import { createClient, createProperty } from '../db/clientsRepo';
-import { db } from '../db/database';
+import { legacyDb as db } from '../db/database';
 import type { Client, Property } from '../types/domain';
 
 Object.assign(globalThis, { IS_REACT_ACT_ENVIRONMENT: true });

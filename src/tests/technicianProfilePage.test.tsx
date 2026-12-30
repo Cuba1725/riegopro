@@ -2,7 +2,7 @@ import { act, type ReactNode } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import * as technicianProfileRepo from '../db/technicianProfileRepo';
-import { db } from '../db/database';
+import { legacyDb as db } from '../db/database';
 import { TechnicianProfilePage } from '../pages/TechnicianProfilePage';
 import type { TechnicianProfile } from '../types/domain';
 

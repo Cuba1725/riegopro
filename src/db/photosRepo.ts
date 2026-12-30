@@ -1,4 +1,4 @@
-import { db } from './database';
+import { getActiveDb } from './scope';
 import { DEFAULT_DOCUMENT_INCLUSION } from '../constants/document';
 import type { PhotoStage, ServicePhoto } from '../types/domain';
 
@@ -14,6 +14,7 @@ export interface SavePhotoInput {
 }
 
 export async function saveServicePhoto(input: SavePhotoInput): Promise<ServicePhoto> {
+  const db = getActiveDb();
   const photo: ServicePhoto = {
     id: crypto.randomUUID(),
     serviceId: input.serviceId,
@@ -34,6 +35,7 @@ export async function updatePhotoMeta(
   id: string,
   patch: { stage?: PhotoStage; caption?: string; includedInDocument?: boolean }
 ): Promise<void> {
+  const db = getActiveDb();
   const existing = await db.photos.get(id);
   if (!existing) return;
   await db.photos.put({
@@ -45,10 +47,12 @@ export async function updatePhotoMeta(
 }
 
 export async function deleteServicePhoto(id: string): Promise<void> {
+  const db = getActiveDb();
   await db.photos.delete(id);
 }
 
 export async function listPhotosByService(serviceId: string): Promise<ServicePhoto[]> {
+  const db = getActiveDb();
   const items = await db.photos.where('serviceId').equals(serviceId).toArray();
   return items.sort((a, b) => a.createdAt.localeCompare(b.createdAt));
 }

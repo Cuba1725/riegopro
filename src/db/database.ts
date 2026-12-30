@@ -11,6 +11,8 @@ export interface SyncOutboxEntry {
   queuedAt: string;
 }
 
+export const LEGACY_DB_NAME = 'RiegoProDB';
+
 export class RiegoProDatabase extends Dexie {
   clients!: Table<Client, string>;
   properties!: Table<Property, string>;
@@ -19,7 +21,7 @@ export class RiegoProDatabase extends Dexie {
   settings!: Table<AppSetting, string>;
   syncOutbox!: Table<SyncOutboxEntry, string>;
 
-  constructor(name = 'RiegoProDB') {
+  constructor(name = LEGACY_DB_NAME) {
     super(name);
     this.version(1).stores({
       clients: 'id, name, phone, updatedAt',
@@ -34,7 +36,17 @@ export class RiegoProDatabase extends Dexie {
   }
 }
 
-export const db = new RiegoProDatabase();
+/**
+ * Base de datos legada anterior al aislamiento por cuenta.
+ * Solo debe leerse durante la migración explícita (o en tests); el código de
+ * aplicación siempre resuelve su base activa mediante `getActiveDb()`.
+ */
+export const legacyDb = new RiegoProDatabase(LEGACY_DB_NAME);
+
+/** Crea una instancia aislada para un ámbito de almacenamiento concreto. */
+export function createScopedDatabase(name: string): RiegoProDatabase {
+  return new RiegoProDatabase(name);
+}
 
 /**
  * Solicita almacenamiento persistente al navegador/WebView para minimizar

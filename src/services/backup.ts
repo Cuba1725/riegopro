@@ -1,6 +1,6 @@
 import { Directory, Encoding, Filesystem } from '@capacitor/filesystem';
 import { Share } from '@capacitor/share';
-import { db } from '../db/database';
+import { getActiveDb } from '../db/scope';
 import { todayIsoDate } from '../constants/checklist';
 import { blobToDataUrl, dataUrlToBase64 } from './imageUtils';
 import { isNativePlatform } from './platform';
@@ -138,6 +138,7 @@ function dataUrlToBlob(dataUrl: string, mimeType: string): Blob {
 }
 
 export async function buildBackupPayload(): Promise<BackupPayload> {
+  const db = getActiveDb();
   const [clients, properties, services, photos, settings] = await Promise.all([
     db.clients.toArray(),
     db.properties.toArray(),
@@ -218,6 +219,7 @@ export async function exportBackup(): Promise<BackupExportResult> {
 
 /** Reemplaza toda la base local por el contenido validado del respaldo. */
 export async function restoreBackup(payload: BackupPayload): Promise<BackupSummary> {
+  const db = getActiveDb();
   const photoRows: ServicePhoto[] = [];
   for (const { dataUrl, ...meta } of payload.data.photos) {
     photoRows.push({

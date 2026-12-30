@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { useLiveQuery } from 'dexie-react-hooks';
+import { useScopedLiveQuery } from '../hooks/useActiveDb';
 import {
   AlertCircle,
   ArrowLeft,
@@ -32,7 +32,6 @@ import {
   formatTimeShort,
 } from '../constants/checklist';
 import { createClientWithProperty } from '../db/clientsRepo';
-import { db } from '../db/database';
 import { listPhotosByService } from '../db/photosRepo';
 import { deleteService, finalizeService, getService } from '../db/servicesRepo';
 import { useAutosave } from '../hooks/useAutosave';
@@ -145,19 +144,19 @@ export function ServiceEditorPage({
   // Fotos reactivas desde IndexedDB
   const [photoRefreshKey, setPhotoRefreshKey] = useState(0);
   const photos =
-    useLiveQuery(
+    useScopedLiveQuery(
       () => listPhotosByService(serviceId),
       [serviceId, photoRefreshKey]
     ) ?? [];
 
   const clients =
-    useLiveQuery(async () => {
+    useScopedLiveQuery(async (db) => {
       const all = await db.clients.toArray();
       return all.sort((a, b) => a.name.localeCompare(b.name, 'es'));
-    }, []) ?? [];
+    }) ?? [];
 
   const clientProperties =
-    useLiveQuery(async () => {
+    useScopedLiveQuery(async (db) => {
       if (!service?.clientId) return [] as Property[];
       const items = await db.properties.where('clientId').equals(service.clientId).toArray();
       return items.sort((a, b) => a.label.localeCompare(b.label, 'es'));

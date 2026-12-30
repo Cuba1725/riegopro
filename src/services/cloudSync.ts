@@ -1,5 +1,6 @@
 import { collection, deleteDoc, doc, getDoc, getDocs, setDoc } from 'firebase/firestore';
-import { db, type SyncEntity } from '../db/database';
+import type { RiegoProDatabase, SyncEntity } from '../db/database';
+import { getActiveDb, getActiveScope, isSameScope } from '../db/scope';
 import {
   getTechnicianProfile,
   getTechnicianProfileUpdatedAt,
@@ -19,6 +20,22 @@ export class CloudOfflineError extends Error {
   }
 }
 
+export class CloudScopeMismatchError extends Error {
+  constructor() {
+    super('El ámbito local activo no coincide con la cuenta autenticada.');
+    this.name = 'CloudScopeMismatchError';
+  }
+}
+
+/** Impide sincronizar datos locales de otra cuenta o del espacio local bajo un UID ajeno. */
+export function assertScopeMatchesUid(uid: string): RiegoProDatabase {
+  const activeScope = getActiveScope();
+  if (!activeScope || activeScope.kind !== 'account' || !isSameScope(activeScope, { kind: 'account', uid })) {
+    throw new CloudScopeMismatchError();
+  }
+  return getActiveDb();
+}
+
 export interface CloudSyncResult {
   pushed: number;
   pulled: number;
@@ -36,7 +53,10 @@ function cleanRecord<T extends object>(record: T): Record<string, unknown> {
   return JSON.parse(JSON.stringify(record)) as Record<string, unknown>;
 }
 
-async function readLocalRecords(entity: SyncEntity): Promise<Map<string, SyncRecord>> {
+async function readLocalRecords(
+  db: RiegoProDatabase,
+  entity: SyncEntity
+): Promise<Map<string, SyncRecord>> {
   const rows: SyncRecord[] =
     entity === 'clients'
       ? await db.clients.toArray()
@@ -46,7 +66,11 @@ async function readLocalRecords(entity: SyncEntity): Promise<Map<string, SyncRec
   return new Map(rows.map((record) => [record.id, record]));
 }
 
-async function putLocalRecord(entity: SyncEntity, record: SyncRecord): Promise<void> {
+async function putLocalRecord(
+  db: RiegoProDatabase,
+  entity: SyncEntity,
+  record: SyncRecord
+): Promise<void> {
   if (entity === 'clients') {
     await db.clients.put(record as Client);
   } else if (entity === 'properties') {
@@ -56,7 +80,11 @@ async function putLocalRecord(entity: SyncEntity, record: SyncRecord): Promise<v
   }
 }
 
-async function deleteLocalRecord(entity: SyncEntity, id: string): Promise<void> {
+async function deleteLocalRecord(
+  db: RiegoProDatabase,
+  entity: SyncEntity,
+  id: string
+): Promise<void> {
   if (entity === 'clients') {
     await db.clients.delete(id);
   } else if (entity === 'properties') {
@@ -66,9 +94,10 @@ async function deleteLocalRecord(entity: SyncEntity, id: string): Promise<void> 
   }
 }
 
-async function flushPendingDeletes(uid: string): Promise<void> {
+async function flushPendingDeletes(db: RiegoProDatabase, uid: string): Promise<void> {
   const entries = await db.syncOutbox.toArray();
   for (const entry of entries) {
+    assertScopeMatchesUid(uid);
     const collectionName = COLLECTION_BY_ENTITY[entry.entity];
     await deleteDoc(doc(firestore, 'users', uid, collectionName, entry.recordId));
     await setDoc(doc(firestore, 'users', uid, 'tombstones', `${entry.entity}_${entry.recordId}`), {
@@ -140,10 +169,11 @@ export async function syncWithCloud(user: CloudUser): Promise<CloudSyncResult> {
     throw new CloudOfflineError();
   }
   const uid = user.uid;
+  const db = assertScopeMatchesUid(uid);
   let pushed = 0;
   let pulled = 0;
 
-  await flushPendingDeletes(uid);
+  await flushPendingDeletes(db, uid);
 
   const tombstoneSnapshot = await getDocs(collection(firestore, 'users', uid, 'tombstones'));
   const tombstones = new Map<string, string>();
@@ -159,8 +189,9 @@ export async function syncWithCloud(user: CloudUser): Promise<CloudSyncResult> {
   });
 
   for (const entity of SYNCABLE_ENTITIES) {
+    assertScopeMatchesUid(uid);
     const collectionName = COLLECTION_BY_ENTITY[entity];
-    const local = await readLocalRecords(entity);
+    const local = await readLocalRecords(db, entity);
     const cloudSnapshot = await getDocs(collection(firestore, 'users', uid, collectionName));
     const cloud = new Map<string, SyncRecord>();
     cloudSnapshot.forEach((item) => {
@@ -172,7 +203,7 @@ export async function syncWithCloud(user: CloudUser): Promise<CloudSyncResult> {
     for (const [id, record] of Array.from(local.entries())) {
       const deletedAt = tombstones.get(`${entity}:${id}`);
       if (deletedAt && deletedAt >= (record.updatedAt ?? '')) {
-        await deleteLocalRecord(entity, id);
+        await deleteLocalRecord(db, entity, id);
         local.delete(id);
       }
     }
@@ -192,7 +223,7 @@ export async function syncWithCloud(user: CloudUser): Promise<CloudSyncResult> {
       const localStamp = record.updatedAt ?? '';
       const cloudStamp = cloudRecord.updatedAt ?? '';
       if (cloudStamp > localStamp) {
-        await putLocalRecord(entity, cloudRecord);
+        await putLocalRecord(db, entity, cloudRecord);
         pulled += 1;
       } else if (localStamp > cloudStamp) {
         await setDoc(
@@ -211,11 +242,12 @@ export async function syncWithCloud(user: CloudUser): Promise<CloudSyncResult> {
         await deleteDoc(doc(firestore, 'users', uid, collectionName, id));
         continue;
       }
-      await putLocalRecord(entity, cloudRecord);
+      await putLocalRecord(db, entity, cloudRecord);
       pulled += 1;
     }
   }
 
+  assertScopeMatchesUid(uid);
   const profileResult = await syncProfile(uid);
   pushed += profileResult.pushed;
   pulled += profileResult.pulled;
@@ -228,6 +260,7 @@ export async function syncWithCloud(user: CloudUser): Promise<CloudSyncResult> {
  * No pisa datos existentes cargados por el técnico.
  */
 export async function seedProfileFromGoogleUser(user: CloudUser): Promise<boolean> {
+  assertScopeMatchesUid(user.uid);
   const profile = await getTechnicianProfile();
   const nameParts = (user.displayName ?? '').trim().split(/\s+/).filter(Boolean);
   const updates: Partial<TechnicianProfile> = {};

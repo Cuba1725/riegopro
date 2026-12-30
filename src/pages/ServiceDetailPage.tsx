@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { useLiveQuery } from 'dexie-react-hooks';
+import { useScopedLiveQuery } from '../hooks/useActiveDb';
 import {
   ArrowLeft,
   CheckCircle2,
@@ -67,7 +67,7 @@ export function ServiceDetailPage({
   const [confirmConvert, setConfirmConvert] = useState(false);
   const [statusBusy, setStatusBusy] = useState(false);
 
-  const photos = useLiveQuery(() => listPhotosByService(serviceId), [serviceId]) ?? [];
+  const photos = useScopedLiveQuery(() => listPhotosByService(serviceId), [serviceId]) ?? [];
 
   useEffect(() => {
     let active = true;

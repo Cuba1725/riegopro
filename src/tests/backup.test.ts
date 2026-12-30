@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { db } from '../db/database';
+import { legacyDb as db } from '../db/database';
 import { createClient } from '../db/clientsRepo';
 import { createServiceDraft } from '../db/servicesRepo';
 import { listPhotosByService, saveServicePhoto } from '../db/photosRepo';

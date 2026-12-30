@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { useLiveQuery } from 'dexie-react-hooks';
+import { useScopedLiveQuery } from '../hooks/useActiveDb';
 import { ChevronRight, FileText, Search, Trash2 } from 'lucide-react';
 import { ConfirmDialog } from '../components/ConfirmDialog';
 import { ChecklistStatusSummary } from '../components/ChecklistStatusSummary';
@@ -10,7 +10,6 @@ import {
   formatDisplayDate,
   todayIsoDate,
 } from '../constants/checklist';
-import { db } from '../db/database';
 import { listPhotosByService } from '../db/photosRepo';
 import { deleteService } from '../db/servicesRepo';
 import { selectIncludedReportContent } from '../services/documentInclusion';
@@ -37,7 +36,7 @@ export function HistoryPage({ onOpenService }: HistoryPageProps) {
   const [pdfError, setPdfError] = useState<string | null>(null);
 
   const services =
-    useLiveQuery(async () => {
+    useScopedLiveQuery(async (db) => {
       const all = await db.services.toArray();
       return all.sort((a, b) => {
         if (a.date !== b.date) return b.date.localeCompare(a.date);

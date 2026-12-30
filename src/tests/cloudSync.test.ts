@@ -44,7 +44,8 @@ vi.mock('firebase/firestore', () => {
 
 vi.mock('../services/firebase', () => ({ firestore: {} }));
 
-import { db } from '../db/database';
+import type { RiegoProDatabase } from '../db/database';
+import { setActiveScopeForTests } from '../db/scope';
 import { deleteClient } from '../db/clientsRepo';
 import {
   createEmptyTechnicianProfile,
@@ -59,6 +60,8 @@ import {
   syncAccountWithGoogleUser,
   syncWithCloud,
 } from '../services/cloudSync';
+
+let db: RiegoProDatabase;
 
 const user: CloudUser = {
   uid: 'uid-test',
@@ -105,6 +108,7 @@ async function clearLocalDatabase() {
 
 beforeEach(async () => {
   firestoreState.docs.clear();
+  db = setActiveScopeForTests({ kind: 'account', uid: user.uid });
   await clearLocalDatabase();
   Object.defineProperty(window.navigator, 'onLine', { configurable: true, value: true });
 });

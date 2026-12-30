@@ -1,5 +1,6 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { BottomNav } from './components/BottomNav';
+import { LegacyAdoptionDialog } from './components/LegacyAdoptionDialog';
 import { NewDocumentModeDialog } from './components/NewDocumentModeDialog';
 import { requestPersistentStorage } from './db/database';
 import { createServiceDraft } from './db/servicesRepo';
@@ -23,10 +24,23 @@ export function App() {
   const [creatingDocument, setCreatingDocument] = useState(false);
   const [createDocumentError, setCreateDocumentError] = useState<string | null>(null);
 
+  const previousScopeKeyRef = useRef<string | null>(cloudAccount.activeScopeKey);
+
   useEffect(() => {
     void requestPersistentStorage();
     void initializeNativeChrome();
   }, []);
+
+  // Al cambiar de ámbito (inicio/cierre/cambio de cuenta) se desmontan todas
+  // las consultas anteriores y se vuelve a un punto de partida seguro.
+  useEffect(() => {
+    if (previousScopeKeyRef.current === cloudAccount.activeScopeKey) return;
+    previousScopeKeyRef.current = cloudAccount.activeScopeKey;
+    setRoute({ view: 'home' });
+    setPreviousView('home');
+    setNewDocumentTarget(null);
+    setCreateDocumentError(null);
+  }, [cloudAccount.activeScopeKey]);
 
   const navigateTab = useCallback((view: 'home' | 'clients' | 'history') => {
     setPreviousView(view);
@@ -104,6 +118,32 @@ export function App() {
     route.view === 'clients' ||
     route.view === 'history' ||
     route.view === 'service-detail';
+
+  // Ninguna página que consulte Dexie se monta hasta resolver el ámbito activo.
+  if (cloudAccount.scopeStatus !== 'ready') {
+    return (
+      <div className="min-h-screen bg-[#F4F4F4] text-[#262626]">
+        <main className="flex min-h-screen flex-col items-center justify-center gap-2 px-6 text-center">
+          <p className="font-display text-xl font-semibold">
+            {cloudAccount.scopeStatus === 'error' ? 'Almacenamiento no disponible' : 'Preparando tu espacio…'}
+          </p>
+          <p className="text-sm text-neutral-600">
+            {cloudAccount.scopeStatus === 'error'
+              ? cloudAccount.scopeError ?? 'No se pudo abrir el almacenamiento local de esta cuenta.'
+              : 'Verificando la cuenta y los datos locales antes de mostrar la aplicación.'}
+          </p>
+        </main>
+        {cloudAccount.adoptionPrompt && (
+          <LegacyAdoptionDialog
+            prompt={cloudAccount.adoptionPrompt}
+            error={cloudAccount.scopeError}
+            onAdopt={cloudAccount.adoptLegacyData}
+            onStartClean={cloudAccount.startCleanScope}
+          />
+        )}
+      </div>
+    );
+  }
 
   return (
     <div className="min-h-screen bg-[#F4F4F4] text-[#262626]">
